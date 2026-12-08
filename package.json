@@ -1,6 +1,6 @@
 {
   "name": "@miorin/dsh-session-list-toggle",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "license": "MIT",
   "description": "Cycle the sidebar list through three modes: all, collapsed, and sessions needing attention.",
   "type": "module",
@@ -38,7 +38,7 @@
     "tsconfig.tools.json"
   ],
   "engines": {
-    "dsh": ">=0.2.3-alpha.4"
+    "dsh": ">=0.2.3-alpha.4 <0.2.4-0"
   },
   "dsh": {
     "bundle": {
