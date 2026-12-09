@@ -133,8 +133,10 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
     return [{ anchor: row(`workspace:${item.workspaceId}`), ancestors }]
   })
   const ancestorRows = hiddenDescendants.flatMap(item => item.ancestors)
-  const empty = (layout: string, rows: readonly string[]) =>
-    `${layout}:not(:has(${rows.join(', ') || ':not(*)'})) ${ATTENTION_EMPTY}`
+  const emptyScope = (layout: string, rows: readonly string[]) =>
+    `${layout}:not(:has(${rows.join(', ') || ':not(*)'}))`
+  const emptyGrouped = emptyScope(grouped, [...groupedRows, ...groupRows, ...ancestorRows])
+  const emptyFlat = emptyScope(flat, flatRows)
   const overflowRules = [...activeSessionsByGroup].map(([key, active]) => {
     const allRendered = active.map(id => `:has(${row(`session:${id}`)})`).join('')
     const overflow = row(`overflow:${key}`)
@@ -165,8 +167,8 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
       ${flatIdle} > ${LIST_END} > ${IDLE_BUTTON},
       ${grouped} ${IDLE_GROUP}:has(> ${IDLE_BUTTON}),
       ${grouped} ${IDLE_GROUP} > ${IDLE_BUTTON} { display: block; }
-      ${empty(grouped, [...groupedRows, ...groupRows, ...ancestorRows])},
-      ${empty(flat, flatRows)} {
+      ${emptyGrouped} ${ATTENTION_EMPTY},
+      ${emptyFlat} ${ATTENTION_EMPTY} {
         display: block;
         padding-inline: 12px;
         color: var(--dsw-alias-label-tertiary);
@@ -182,6 +184,9 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
         margin: 64px auto 12px;
         background-color: var(--dsw-alias-label-caption);
         mask: url("${EMPTY_ICON}") center / contain no-repeat;
+      }
+      ${emptyFlat}:has(${idleRows}):has(> ${LIST_END} > ${IDLE_BUTTON}) ${ATTENTION_EMPTY}::before {
+        margin-top: 80px;
       }
       /* WorkspaceBrowser.module.css .sessionOverflowButton (DSH ui-workspace 0.2.2-rc.5). */
       ${IDLE_BUTTON} {
@@ -200,6 +205,23 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
         ${IDLE_BUTTON}:hover {
           background: transparent;
           color: var(--dsw-alias-label-secondary);
+        }
+      }
+      /* WorkspaceBrowser.module.css .emptyState / .emptyAction (DSH ui-workspace 0.2.2-rc.5). */
+      ${emptyFlat} > ${LIST_END} > ${IDLE_BUTTON} {
+        width: fit-content;
+        max-width: 100%;
+        height: auto;
+        margin: 6px auto 0;
+        padding: 2px 6px;
+        color: var(--dsw-alias-link);
+        font-size: 13px;
+        line-height: 20px;
+        text-align: center;
+      }
+      @media (hover: hover) {
+        ${emptyFlat} > ${LIST_END} > ${IDLE_BUTTON}:hover {
+          color: var(--dsw-alias-link);
         }
       }
     `}</style>
