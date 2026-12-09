@@ -25,6 +25,15 @@ export const LIST = ownedList(undefined, false)
 export const BROWSING_LIST = ownedList()
 export const ATTENTION_LIST = ownedList('attention')
 
+const RECOGNIZED_BROWSER = `${SCROLLPORT} :has(> ${HEADER} :is(input[tabindex="0"], input[tabindex="-1"])):has(> ${LIST_AREA})`
+export const HIDDEN_LIST_STYLE = `
+  ${RECOGNIZED_BROWSER}:not(:has(> ${HEADER} ${SEARCHING})) > ${HEADER},
+  ${RECOGNIZED_BROWSER}:not(:has(> ${HEADER} ${SEARCHING})) > ${LIST_AREA},
+  ${RECOGNIZED_BROWSER} > ${LIST_AREA}:has([data-row-key]) {
+    display: none;
+  }
+`
+
 // @deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.5,
 // src/client/rows/WorkspaceBrowser.module.css: sectionLabel, sectionLabelHidden, iconButton.
 export const HEADER_STYLE = `
