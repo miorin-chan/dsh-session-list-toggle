@@ -22,12 +22,6 @@ import { ATTENTION_LIST, BROWSING_LIST, HEADER_STYLE, HIDDEN_LIST_STYLE, LIST, L
 import { GeneralSettingsRow, PACKAGE_NAME, PluginDetailSettings } from './settings.js'
 
 const NS = 'dsh-session-list-toggle'
-// DSH IconQueueOutlineRegular artwork. See THIRD-PARTY-NOTICES.txt.
-const EMPTY_ICON = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black">
-  <path d="M5 6.75H11" />
-  <path d="M5 9H8" />
-  <path d="M2.37067 11.2497C1.5872 9.89252 1.32042 8.29798 1.61945 6.7597C1.91847 5.22141 2.76317 3.84293 3.99801 2.87809C5.23285 1.91325 6.7747 1.427 8.33964 1.50888C9.90458 1.59076 11.3873 2.23526 12.5147 3.32369C13.6422 4.41232 14.3384 5.8717 14.4751 7.43304C14.6118 8.99438 14.1797 10.5525 13.2585 11.8205C12.3372 13.0885 10.9889 13.9809 9.4617 14.3334C8.18666 14.6277 6.8587 14.529 5.64964 14.0601C5.17095 13.8745 4.76937 13.4929 4.26509 13.3963C3.67389 13.2832 2.95232 13.5595 2.0377 14.3334" />
-</svg>`)}`
 const LABELS = {
   en: { modeAll: 'All sessions', modeCollapsed: 'List collapsed', modeAttention: 'Needs attention',
     hide: 'Collapse session list', attention: 'Show the current session, pinned sessions, and sessions needing attention', show: 'Show full session list', empty: 'No pinned sessions or sessions needing attention', loading: 'Loading sessions…',
@@ -179,67 +173,56 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
       `).join('')}
       ${LIST_END}, ${IDLE_GROUP}, ${IDLE_BUTTON}, ${ATTENTION_EMPTY} { display: none; }
       ${scope} > ${LIST_END} { display: block; }
-      /* The flat control sits outside the native tree, so move its fade clearance. */
-      ${flatIdle} [role="tree"] { padding-bottom: 0; }
-      ${flatIdle} > ${LIST_END} { padding-bottom: 16px; }
+      /* The flat control or empty note sits outside the native tree, so move its fade clearance. */
+      :is(${flatIdle}, ${emptyGrouped}, ${emptyFlat}) [role="tree"] { padding-bottom: 0; }
+      :is(${flatIdle}, ${emptyGrouped}, ${emptyFlat}) > ${LIST_END} { padding-bottom: 16px; }
       ${flatIdle} > ${LIST_END} > ${IDLE_BUTTON},
       ${grouped} ${IDLE_GROUP}:has(> ${IDLE_BUTTON}),
       ${grouped} ${IDLE_GROUP} > ${IDLE_BUTTON} { display: block; }
       ${emptyGrouped} ${ATTENTION_EMPTY},
       ${emptyFlat} ${ATTENTION_EMPTY} {
         display: block;
-        padding-inline: 12px;
-        color: var(--dsw-alias-label-tertiary);
-        font-size: 13px;
-        line-height: 20px;
-        text-align: center;
+        box-sizing: border-box;
+        height: 28px;
+        padding-inline: calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap)) var(--dsh-sidebar-row-padding);
+        color: var(--dsw-alias-label-caption);
+        font-size: 12px;
+        line-height: 28px;
+        text-align: start;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      ${ATTENTION_EMPTY}::before {
-        content: '';
-        display: block;
-        inline-size: 24px;
-        block-size: 24px;
-        margin: 64px auto 12px;
-        background-color: var(--dsw-alias-label-caption);
-        mask: url("${EMPTY_ICON}") center / contain no-repeat;
-      }
-      ${emptyFlat}:has(${idleRows}):has(> ${LIST_END} > ${IDLE_BUTTON}) ${ATTENTION_EMPTY}::before {
-        margin-top: 80px;
-      }
-      /* WorkspaceBrowser.module.css .sessionOverflowButton (DSH ui-workspace 0.2.2-rc.5). */
+      /* WorkspaceBrowser.module.css .sessionOverflowButton (DSH ui-workspace 0.2.2-rc.5),
+         with hover inset matching .sessionRow in Rows.module.css. */
       ${IDLE_BUTTON} {
+        box-sizing: border-box;
         width: 100%;
         height: 28px;
-        padding: 0 var(--dsh-sidebar-row-padding) 0 calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap) + var(--dsh-workspace-indent, 0px));
-        border: none;
+        padding-block: 0;
+        padding-inline: calc(var(--dsh-sidebar-row-padding) + 16px + var(--dsh-sidebar-label-gap) + var(--dsh-workspace-indent, 0px) - var(--dsh-sidebar-paint-inset, 3px)) calc(var(--dsh-sidebar-row-padding) - var(--dsh-sidebar-paint-inset, 3px));
+        border-block: 0;
+        border-inline: var(--dsh-sidebar-paint-inset, 3px) solid transparent;
         border-radius: var(--dsw-radius-sm);
         background: transparent;
+        background-clip: padding-box;
         color: var(--dsw-alias-label-tertiary);
         font-size: 12px;
-        text-align: left;
+        line-height: 28px;
+        text-align: start;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         cursor: pointer;
+      }
+      ${IDLE_BUTTON}:focus-visible {
+        outline: var(--dsw-focus-ring-width, 1px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+        outline-offset: -2px;
       }
       @media (hover: hover) {
         ${IDLE_BUTTON}:hover {
-          background: transparent;
+          background-color: var(--dsw-alias-interactive-bg-hover);
           color: var(--dsw-alias-label-secondary);
-        }
-      }
-      /* WorkspaceBrowser.module.css .emptyState / .emptyAction (DSH ui-workspace 0.2.2-rc.5). */
-      ${emptyFlat} > ${LIST_END} > ${IDLE_BUTTON} {
-        width: fit-content;
-        max-width: 100%;
-        height: auto;
-        margin: 6px auto 0;
-        padding: 2px 6px;
-        color: var(--dsw-alias-link);
-        font-size: 13px;
-        line-height: 20px;
-        text-align: center;
-      }
-      @media (hover: hover) {
-        ${emptyFlat} > ${LIST_END} > ${IDLE_BUTTON}:hover {
-          color: var(--dsw-alias-link);
         }
       }
     `}</style>

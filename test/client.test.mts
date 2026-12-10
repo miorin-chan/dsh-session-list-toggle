@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 
@@ -92,4 +93,13 @@ test('registers footer action, bundle config, general setting, and storage sync 
   } finally {
     delete globalThis.window
   }
+})
+
+test('uses lightweight row-level empty state aligned to the 34px content rail with subtle hover fill', async () => {
+  const bundle = await readFile(new URL('../client.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(bundle, /M2\.37067 11\.2497/)
+  assert.doesNotMatch(bundle, /--dsw-alias-link/)
+  assert.match(bundle, /role:\s*"status"[^}]*"data-dsh-workspace-attention-empty":\s*""|"data-dsh-workspace-attention-empty":\s*""[^}]*role:\s*"status"/)
+  assert.match(bundle, /color:\s*var\(--dsw-alias-label-caption\);[\s\S]*?font-size:\s*12px;[\s\S]*?line-height:\s*28px;/)
+  assert.match(bundle, /background-color:\s*var\(--dsw-alias-interactive-bg-hover\);[\s\S]*?color:\s*var\(--dsw-alias-label-secondary\);/)
 })

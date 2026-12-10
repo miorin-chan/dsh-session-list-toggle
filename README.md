@@ -8,8 +8,9 @@ to cycle **All → Collapsed → Needs attention** (the sidebar starts in **Need
 - **Needs attention** keeps the current session, pinned sessions, sessions with pending approvals, plan reviews,
   questions, active turns/subagents, unread completions, or unsent drafts (when **Session draft** is enabled);
   idle conversations start collapsed and can be expanded 5 at a time with **Show more idle conversations**.
-- **All** counts sessions matching the archive filter; **Collapsed** counts only sessions with activity or drafts;
-  **Search** temporarily shows native results and restores your mode when closed.
+- **All** counts sessions matching the archive filter; **Needs attention** counts kept sessions when non-zero;
+  **Collapsed** counts only sessions with activity or drafts; **Search** temporarily shows native results
+  and restores your mode when closed.
 - **Hide session list** (synchronized in the plugin detail page and **Settings → General**) hides the ordinary workspace
   and session list in the expanded sidebar while keeping watched sessions, collapsed-rail icons,
   and sidebar search available.

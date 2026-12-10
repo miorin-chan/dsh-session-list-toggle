@@ -75,7 +75,9 @@ export function listHeadingCount(
   if (filter === 'only') return { key: 'archiveCount' as const, value: ids.length }
   if (mode === 'all') return { key: 'totalCount' as const, value: ids.length }
   if (visibility === undefined) return undefined
-  return { key: 'retainedCount' as const, value: visibility.attention.length }
+  return visibility.attention.length > 0
+    ? { key: 'retainedCount' as const, value: visibility.attention.length }
+    : undefined
 }
 
 export function workspaceVisibility(

@@ -95,7 +95,7 @@ export function IdleControls({ listSelector, scrollportSelector, browsingSelecto
 
   if (mount === null) return null
   return <>
-    {createPortal(<div data-dsh-workspace-attention-empty="">{emptyLabel}</div>, mount.end)}
+    {createPortal(<div role="status" data-dsh-workspace-attention-empty="">{emptyLabel}</div>, mount.end)}
     {mount.scopes.map(scope => {
       const candidates = scope.key === null ? idle : idleGroups.get(scope.key)
       if (candidates === undefined || candidates.size === 0) return null

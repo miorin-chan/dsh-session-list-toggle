@@ -152,6 +152,8 @@ test('heading distinguishes total, retained, follow-up, archives and unknown cou
   assert.equal(heading('all', 'default', { ...list, phase: 'pending' }), undefined)
   assert.equal(heading('all', 'default', list, false), undefined)
   assert.deepEqual(heading('all', 'default', catalog([])), { key: 'totalCount', value: 0 })
+  assert.equal(heading('attention', 'default', catalog([])), undefined)
+  assert.equal(heading('attention', 'show', catalog([])), undefined)
   assert.deepEqual(heading('attention', 'only', catalog([])), { key: 'archiveCount', value: 0 })
   const quiet = sessionVisibility(list, new Map(), workspace, ordinarySessionIds(list, workspace.archivedSessionIds, 'default', 'current'), { current: 'current' })
   assert.equal(listHeadingCount('collapsed', true, 'default', [], quiet), undefined)
@@ -224,7 +226,7 @@ test('switching from New Session to watched vs non-watched session keeps counts 
   const clickedWatched = viewFor('watched-quiet')
   assert.deepEqual(clickedWatched.ids, ['ordinary-idle'])
   assert.deepEqual(clickedWatched.all, { key: 'totalCount', value: 1 })
-  assert.deepEqual(clickedWatched.attentionCount, { key: 'retainedCount', value: 0 })
+  assert.equal(clickedWatched.attentionCount, undefined)
   assert.equal(clickedWatched.collapsed, undefined)
   assert.deepEqual(clickedWatched.attention, [])
   assert.deepEqual(clickedWatched.idle, ['ordinary-idle'])
@@ -271,7 +273,7 @@ test('excludes watched pinned, active, draft, idle, disclosed-idle, and ungroupe
   const visibility = sessionVisibility(list, statuses, workspace, ids, { current: 'pinned-watched', drafts })
   assert.deepEqual(visibility, { attention: [], idle: ['ordinary-idle'], followUp: 0 })
   assert.deepEqual(listHeadingCount('all', true, 'default', ids, visibility), { key: 'totalCount', value: 1 })
-  assert.deepEqual(listHeadingCount('attention', true, 'default', ids, visibility), { key: 'retainedCount', value: 0 })
+  assert.equal(listHeadingCount('attention', true, 'default', ids, visibility), undefined)
   assert.equal(listHeadingCount('collapsed', true, 'default', ids, visibility), undefined)
 
   // Even when a workspace previously expanded idle rows, watching them drops it from keptGroups and idleGroups.
@@ -286,7 +288,7 @@ test('excludes watched pinned, active, draft, idle, disclosed-idle, and ungroupe
   const emptyIds = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', undefined, allWatched)
   const emptyVis = sessionVisibility(list, statuses, workspace, emptyIds)
   assert.equal(listHeadingCount('all', true, 'default', emptyIds, emptyVis)?.value, 0)
-  assert.equal(listHeadingCount('attention', true, 'default', emptyIds, emptyVis)?.value, 0)
+  assert.equal(listHeadingCount('attention', true, 'default', emptyIds, emptyVis), undefined)
   assert.equal(listHeadingCount('collapsed', true, 'default', emptyIds, emptyVis), undefined)
 
   // Unwatching pinned-watched immediately restores it to ordinary counts and ws-pin group.
