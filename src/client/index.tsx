@@ -6,6 +6,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { UseSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { UseSessions } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -19,7 +20,6 @@ import type { IdlePages } from './idle-page.js'
 import { useListMotion } from './list-motion.js'
 import { ATTENTION_LIST, BROWSING_LIST, HEADER_STYLE, HIDDEN_LIST_STYLE, LIST, ListHeading, SCROLLPORT } from './header.js'
 import { GeneralSettingsRow, PACKAGE_NAME, PluginDetailSettings } from './settings.js'
-import { registerWorkspaceLabels, WORKSPACE_ROW_STYLE } from './workspace-label.js'
 
 const NS = 'dsh-session-list-toggle'
 const LABELS = {
@@ -265,7 +265,7 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
   const metric = listHeadingCount(mode, ready, filter, ordinaryIds, visibility)
   const count = metric?.value.toLocaleString(locale)
   return <>
-    <style>{HEADER_STYLE + WORKSPACE_ROW_STYLE}</style>
+    <style>{HEADER_STYLE}</style>
     <ListHeading wide mode={mode} label={t(nextLabel[mode])} current={t(modeLabel[mode])} onCycle={onCycle}
       count={count} countDescription={metric && t(metric.key, { count })} />
     {mode === 'attention' && !archivedOnly && visibility && <AttentionFilter {...{ list, workspace, visibility, t, archivedOnly }} />}
@@ -288,7 +288,6 @@ export function apply(ctx: Context): void {
   const draftSource = connectDrafts(ctx)
   const ordinaryListSource = createOrdinaryListSource(ctx.slots)
   ctx.effect(() => ctx.locale.register(NS, LABELS))
-  registerWorkspaceLabels(ctx.slots)
   ctx.effect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {}
     const onStorage = (event: StorageEvent) => {

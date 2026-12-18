@@ -11,11 +11,7 @@ to cycle **All → Collapsed → Needs attention** (the sidebar starts in **Need
 - **All** counts sessions matching the archive filter; **Needs attention** counts kept sessions when non-zero;
   **Collapsed** counts only sessions with activity or drafts; **Search** temporarily shows native results
   and restores your mode when closed.
-- Select **View options → Group by → In one list** to see the workspace below each session title.
-  The time or pending status appears on the right of that second line.
-  Hover to see actions beside the title and the full workspace name in the hover card.
-  New sessions show this line after the first message.
-  Sessions without a workspace show **Ungrouped**.
+- To show workspace names below titles in the flat list, enable **Session workspace subtitle** separately.
 - **Hide session list** (synchronized in the plugin detail page and **Settings → General**) hides the ordinary workspace
   and session list in the expanded sidebar while keeping watched sessions, collapsed-rail icons,
   and sidebar search available.
