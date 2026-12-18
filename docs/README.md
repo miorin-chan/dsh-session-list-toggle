@@ -8,6 +8,14 @@ DSH 0.2.2-rc.5 没有独立的列表标题插槽。
 标题复用宿主当前语言下的列表名称，按钮、提示和实心箭头来自 Web shell 提供的原生组件库。
 键盘先到达标题，再到搜索和右侧操作。原生标题仅在替代控件就绪后隐藏。
 搜索、视图菜单、添加工作区和列表始终留在原生 React 树里。
+
+单列表的[工作区标签](../src/client/workspace-label.tsx)使用 `sidebar.session.row.trailing`
+和 `sidebar.session.row.hover`。
+两处共用声明插槽的 `sidebar.workspaces` 视图存储，仅在 `groupBy` 为 `flat` 时展示。
+视图存储不匹配时跳过注册。按 `useWorkspaces` 的成员关系给每版目录建立一次会话索引，目录就绪后才判断「未分组」。
+原生行在空白会话发出首条消息后提供行尾位置，悬停卡片显示完整工作区名。
+启用「常驻会话」后，普通单列表通过 `dsh-session-list-toggle.flat-workspace` 组件工厂复用相同的标签。
+
 挂载和列表筛选依赖 `data-sidebar-scrollport`、`data-sidebar-workspace-header` 和 `data-sidebar-list-area` 标记。
 标题结构不匹配、侧栏收起或停用插件时，不接管标题，也不隐藏原生列表。
 「需关注」从 `useSessions`、`useSessionStatus` 和 `useWorkspaces` 读取会话目录、

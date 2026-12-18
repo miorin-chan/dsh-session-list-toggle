@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import type { ArchiveFilter } from './attention.js'
 import { IDLE_PAGE_SIZE, loadNativePage, scanIdlePage } from './idle-page.js'
 import type { IdlePages, IdleScopeKey } from './idle-page.js'
-// ui-workspace 0.2.2-rc.5 stores this view preference locally and exposes no slot prop for it.
-const workspaceViewKey = 'dsh.workspace.view.v5'
+import { WORKSPACE_VIEW_KEY } from './ordinary-list-source.js'
+
 const WORKSPACE = 'workspace:'
 const WORKSPACE_ROW = `[data-row-key^="${WORKSPACE}"]`
 const EMPTY_SELECTION: readonly string[] = []
@@ -108,7 +108,7 @@ export function IdleControls({ listSelector, scrollportSelector, browsingSelecto
 
 function readArchiveFilter(): ArchiveFilter {
   try {
-    const filter: unknown = JSON.parse(window.localStorage.getItem(workspaceViewKey) ?? 'null')?.archivedFilter
+    const filter: unknown = JSON.parse(window.localStorage.getItem(WORKSPACE_VIEW_KEY) ?? 'null')?.archivedFilter
     if (filter === 'only' || filter === 'show') return filter
   } catch {
     // Use the native default if storage is unavailable or malformed.

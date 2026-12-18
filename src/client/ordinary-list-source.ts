@@ -13,6 +13,8 @@ export interface OrdinaryListSource {
 }
 
 const SLOT = 'sidebar.workspaces'
+// ui-workspace 0.3.0-rc.4, src/client/stores.ts, createWorkspaceViewStore.
+export const WORKSPACE_VIEW_KEY = 'dsh.workspace.view.v5'
 
 function readSource(entry: StoredEntry | undefined): OrdinaryListSource | undefined {
   try {

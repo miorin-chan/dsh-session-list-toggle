@@ -3,15 +3,14 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type { PanelInfo, UsePanelInfo } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type { UseSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { UseSessions } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import { listHeadingCount, ordinarySessionIds, sessionVisibility, workspaceVisibility, type SessionStatusSnapshot } from './attention.js'
+import { listHeadingCount, ordinarySessionIds, sessionVisibility, workspaceVisibility } from './attention.js'
 import { createOrdinaryListSource } from './ordinary-list-source.js'
-
-type UseSessionStatus = SnapshotSelectorHook<SessionStatusSnapshot>
 import { connectDrafts } from './drafts.js'
 import { createHideListPreference, HIDE_LIST_STORAGE_KEY } from './hide-list.js'
 import { IdleControls, useArchiveFilter } from './idle-control.js'
@@ -20,6 +19,7 @@ import type { IdlePages } from './idle-page.js'
 import { useListMotion } from './list-motion.js'
 import { ATTENTION_LIST, BROWSING_LIST, HEADER_STYLE, HIDDEN_LIST_STYLE, LIST, ListHeading, SCROLLPORT } from './header.js'
 import { GeneralSettingsRow, PACKAGE_NAME, PluginDetailSettings } from './settings.js'
+import { registerWorkspaceLabels } from './workspace-label.js'
 
 const NS = 'dsh-session-list-toggle'
 const LABELS = {
@@ -250,7 +250,7 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
 }) {
   const list = useSessions((value: SessionListState) => value)
   const workspace: WorkspaceSnapshot = useWorkspaces((value: WorkspaceSnapshot) => value)
-  const statuses = useSessionStatus((value: SessionStatusSnapshot) => value)
+  const statuses = useSessionStatus(value => value)
   const drafts = useSyncExternalStore(draftSource.subscribe, draftSource.getSnapshot)
   const ordinaryScope = useSyncExternalStore(ordinaryListSource.subscribe, ordinaryListSource.getSnapshot)
   const panelActive = usePanelInfo((info: PanelInfo) => info.activePanelId !== null)
@@ -288,6 +288,7 @@ export function apply(ctx: Context): void {
   const draftSource = connectDrafts(ctx)
   const ordinaryListSource = createOrdinaryListSource(ctx.slots)
   ctx.effect(() => ctx.locale.register(NS, LABELS))
+  registerWorkspaceLabels(ctx.slots)
   ctx.effect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {}
     const onStorage = (event: StorageEvent) => {
