@@ -2,8 +2,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { WorkspaceSnapshot, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { WorkspaceBrowserProps } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { type CSSProperties, useCallback, useState } from 'react'
-import { createPortal } from 'react-dom'
+import type { CSSProperties } from 'react'
 import { WORKSPACE_VIEW_KEY } from './ordinary-list-source.js'
 
 const FACTORY = 'dsh-session-list-toggle.flat-workspace'
@@ -20,50 +19,42 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 }
 
 // @deepseek-ai/dsh-client-ui-workspace 0.3.0-rc.4, src/client/rows/Rows.tsx
-// (SessionNodeItem) puts the status and title first. The resting strip and actions
-// alternate on desktop, but can both be visible on touch screens.
+// (SessionNodeItem) renders status, title, resting strip, then actions. Only
+// use two lines when our slot is inside that strip. Its contents share a flex row.
 const SUBTITLE = '[data-dsh-session-workspace="subtitle"]'
-const ROW = `[role="treeitem"]:has(> ${SUBTITLE})`
+const DETAILS = 'span:nth-child(3)'
+const ROW = `[role="treeitem"]:has(> ${DETAILS} ${SUBTITLE})`
 export const WORKSPACE_ROW_STYLE = `
   ${ROW} {
     display: grid;
-    grid-template-columns: 16px minmax(0, 1fr) auto auto;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
     grid-template-rows: 20px 20px;
     align-content: center;
     height: 46px;
   }
-  ${ROW} > :first-child {
-    grid-row: 1 / -1;
-    align-self: start;
-  }
   ${ROW} > :nth-child(2) {
-    grid-column: 2 / -1;
     margin-inline-end: 0;
   }
-  [role="treeitem"] > ${SUBTITLE} {
-    grid-area: 2 / 2;
-    margin-inline: var(--dsh-sidebar-label-gap) 8px;
-    pointer-events: none;
+  /* Keep the resting strip visible on hover, keyboard focus and open menus. */
+  ${ROW} > ${DETAILS} {
+    display: flex;
+    grid-area: 2 / 2 / 3 / -1;
+    margin-inline-start: var(--dsh-sidebar-label-gap);
+    min-inline-size: 0;
+  }
+  ${ROW} > ${DETAILS} + span {
+    grid-area: 1 / 3;
+    margin-inline-start: 12px;
   }
 `
 // Match the secondary text of the native search results (Rows.module.css, searchResultMeta).
 const subtitleStyle: CSSProperties = {
+  order: -1, flex: '1 1 0', pointerEvents: 'none',
   minInlineSize: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
   fontSize: 12, lineHeight: '17px', color: 'var(--dsw-alias-label-tertiary)',
 }
 const hoverStyle: CSSProperties = {
   fontSize: 12, lineHeight: '16px', color: 'var(--dsw-alias-hovercard-label-secondary)', overflowWrap: 'anywhere',
-}
-
-function WorkspaceSubtitle({ name }: { name: string }) {
-  // The native trailing strip hides for hover, keyboard focus and open menus. Keep
-  // the second line inside the same clickable row but outside that strip.
-  const [row, setRow] = useState<HTMLElement | null>(null)
-  const bind = useCallback((anchor: HTMLSpanElement | null) => {
-    setRow(anchor?.closest<HTMLElement>('[role="treeitem"][data-row-key^="session:"]') ?? null)
-  }, [])
-  const label = <span data-dsh-session-workspace="subtitle" style={subtitleStyle}><bdi>{name}</bdi></span>
-  return <span ref={bind} hidden>{row ? createPortal(label, row) : label}</span>
 }
 
 // Index each immutable catalogue once, including when both row surfaces are visible.
@@ -98,7 +89,7 @@ export function registerWorkspaceLabels(slots: Context['slots']) {
     if (!name) return null
     return surface === 'hover'
       ? <span data-dsh-session-workspace="hover" style={hoverStyle}>{t('field.workspaceName')} · <bdi>{name}</bdi></span>
-      : <WorkspaceSubtitle name={name} />
+      : <span data-dsh-session-workspace="subtitle" style={subtitleStyle}><bdi>{name}</bdi></span>
   }
 
   // The Watched browser owns its flat rows and can request this same component directly.

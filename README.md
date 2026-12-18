@@ -13,7 +13,7 @@ to cycle **All → Collapsed → Needs attention** (the sidebar starts in **Need
   and restores your mode when closed.
 - Select **View options → Group by → In one list** to see the workspace below each session title.
   The time or pending status appears on the right of that second line.
-  Hover to see the row actions and read the full workspace name.
+  Hover to see actions beside the title and the full workspace name in the hover card.
   New sessions show this line after the first message.
   Sessions without a workspace show **Ungrouped**.
 - **Hide session list** (synchronized in the plugin detail page and **Settings → General**) hides the ordinary workspace

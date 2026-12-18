@@ -160,8 +160,9 @@ test('flat rows show their own workspace and follow membership, name, locale and
   const subtitle = render(trailing, 'two')
   const card = render(hover, 'two')
   assert.match(subtitle, /data-dsh-session-workspace="subtitle"/)
+  assert.match(subtitle, /order:-1;flex:1 1 0;pointer-events:none/)
   assert.match(subtitle, /text-overflow:ellipsis.*white-space:nowrap.*模型评估 &lt;A&gt; &amp; 项目组/)
-  assert.doesNotMatch(subtitle, /background-color|max-inline-size|tabindex/)
+  assert.doesNotMatch(subtitle, /background-color|max-inline-size|tabindex|<span hidden/)
   assert.match(card, /overflow-wrap:anywhere.*工作区名称.*模型评估 &lt;A&gt; &amp; 项目组/)
   assert.doesNotMatch(card, /data-dsh-session-workspace="subtitle"/)
   assert.equal(render(factory, 'two'), subtitle)
@@ -176,12 +177,14 @@ test('flat rows show their own workspace and follow membership, name, locale and
   assert.match(render(hover, 'orphan'), /新项目/)
 })
 
-test('flat titles span the first line while the workspace leaves room for native time and actions below', async () => {
+test('flat rows place actions beside the title and keep the workspace and time together below', async () => {
   const bundle = await readFile(new URL('../client.js', import.meta.url), 'utf8')
-  assert.match(bundle, /\[role="treeitem"\]\:has\(> /)
-  assert.match(bundle, /grid-template-columns: 16px minmax\(0, 1fr\) auto auto;/)
-  assert.match(bundle, /> :nth-child\(2\) \{\s*grid-column: 2 \/ -1;/)
-  assert.match(bundle, /grid-area: 2 \/ 2;[^}]*pointer-events: none;/)
+  const style = bundle.match(/WORKSPACE_ROW_STYLE = `([\s\S]*?)`/)?.[1]
+  assert.ok(style)
+  assert.match(style, /grid-template-columns: 16px minmax\(0, 1fr\) auto;/)
+  assert.match(style, /display: flex;\s*grid-area: 2 \/ 2 \/ 3 \/ -1;/)
+  assert.match(style, /\+ span \{\s*grid-area: 1 \/ 3;/)
+  assert.doesNotMatch(style, /display: none|:hover/)
 })
 
 test('uses lightweight row-level empty state aligned to the 34px content rail with subtle hover fill', async () => {
