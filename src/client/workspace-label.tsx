@@ -2,7 +2,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { WorkspaceSnapshot, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { WorkspaceBrowserProps } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { CSSProperties } from 'react'
+import { type CSSProperties, useCallback, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { WORKSPACE_VIEW_KEY } from './ordinary-list-source.js'
 
 const FACTORY = 'dsh-session-list-toggle.flat-workspace'
@@ -18,15 +19,51 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 }
 
-// Keep the timestamp and pin at the edge. The sidebar supplies the inline-size container.
-const badgeStyle: CSSProperties = {
-  order: -1, minInlineSize: 0, maxInlineSize: 'min(27cqi, 8em)', boxSizing: 'border-box',
-  paddingInline: 4, borderRadius: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-  fontSize: 11, lineHeight: '16px', color: 'var(--dsw-alias-label-secondary)',
-  backgroundColor: 'var(--dsw-alias-interactive-bg-hover)',
+// @deepseek-ai/dsh-client-ui-workspace 0.3.0-rc.4, src/client/rows/Rows.tsx
+// (SessionNodeItem) puts the status and title first. The resting strip and actions
+// alternate on desktop, but can both be visible on touch screens.
+const SUBTITLE = '[data-dsh-session-workspace="subtitle"]'
+const ROW = `[role="treeitem"]:has(> ${SUBTITLE})`
+export const WORKSPACE_ROW_STYLE = `
+  ${ROW} {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto auto;
+    grid-template-rows: 20px 20px;
+    align-content: center;
+    height: 46px;
+  }
+  ${ROW} > :first-child {
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+  ${ROW} > :nth-child(2) {
+    grid-column: 2 / -1;
+    margin-inline-end: 0;
+  }
+  [role="treeitem"] > ${SUBTITLE} {
+    grid-area: 2 / 2;
+    margin-inline: var(--dsh-sidebar-label-gap) 8px;
+    pointer-events: none;
+  }
+`
+// Match the secondary text of the native search results (Rows.module.css, searchResultMeta).
+const subtitleStyle: CSSProperties = {
+  minInlineSize: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+  fontSize: 12, lineHeight: '17px', color: 'var(--dsw-alias-label-tertiary)',
 }
 const hoverStyle: CSSProperties = {
   fontSize: 12, lineHeight: '16px', color: 'var(--dsw-alias-hovercard-label-secondary)', overflowWrap: 'anywhere',
+}
+
+function WorkspaceSubtitle({ name }: { name: string }) {
+  // The native trailing strip hides for hover, keyboard focus and open menus. Keep
+  // the second line inside the same clickable row but outside that strip.
+  const [row, setRow] = useState<HTMLElement | null>(null)
+  const bind = useCallback((anchor: HTMLSpanElement | null) => {
+    setRow(anchor?.closest<HTMLElement>('[role="treeitem"][data-row-key^="session:"]') ?? null)
+  }, [])
+  const label = <span data-dsh-session-workspace="subtitle" style={subtitleStyle}><bdi>{name}</bdi></span>
+  return <span ref={bind} hidden>{row ? createPortal(label, row) : label}</span>
 }
 
 // Index each immutable catalogue once, including when both row surfaces are visible.
@@ -61,7 +98,7 @@ export function registerWorkspaceLabels(slots: Context['slots']) {
     if (!name) return null
     return surface === 'hover'
       ? <span data-dsh-session-workspace="hover" style={hoverStyle}>{t('field.workspaceName')} · <bdi>{name}</bdi></span>
-      : <bdi data-dsh-session-workspace="trailing" style={badgeStyle}>{name}</bdi>
+      : <WorkspaceSubtitle name={name} />
   }
 
   // The Watched browser owns its flat rows and can request this same component directly.

@@ -19,7 +19,7 @@ import type { IdlePages } from './idle-page.js'
 import { useListMotion } from './list-motion.js'
 import { ATTENTION_LIST, BROWSING_LIST, HEADER_STYLE, HIDDEN_LIST_STYLE, LIST, ListHeading, SCROLLPORT } from './header.js'
 import { GeneralSettingsRow, PACKAGE_NAME, PluginDetailSettings } from './settings.js'
-import { registerWorkspaceLabels } from './workspace-label.js'
+import { registerWorkspaceLabels, WORKSPACE_ROW_STYLE } from './workspace-label.js'
 
 const NS = 'dsh-session-list-toggle'
 const LABELS = {
@@ -265,7 +265,7 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
   const metric = listHeadingCount(mode, ready, filter, ordinaryIds, visibility)
   const count = metric?.value.toLocaleString(locale)
   return <>
-    <style>{HEADER_STYLE}</style>
+    <style>{HEADER_STYLE + WORKSPACE_ROW_STYLE}</style>
     <ListHeading wide mode={mode} label={t(nextLabel[mode])} current={t(modeLabel[mode])} onCycle={onCycle}
       count={count} countDescription={metric && t(metric.key, { count })} />
     {mode === 'attention' && !archivedOnly && visibility && <AttentionFilter {...{ list, workspace, visibility, t, archivedOnly }} />}

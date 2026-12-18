@@ -157,10 +157,15 @@ test('flat rows show their own workspace and follow membership, name, locale and
   assert.match(render(trailing, 'one'), /默认工作区/)
   labels['workspace.defaultName'] = 'Default workspace'
   assert.match(render(trailing, 'one'), /Default workspace/)
-  assert.match(render(trailing, 'two'), /text-overflow:ellipsis.*模型评估 &lt;A&gt; &amp; 项目组/)
-  assert.match(render(hover, 'two'), /overflow-wrap:anywhere.*工作区名称.*模型评估 &lt;A&gt; &amp; 项目组/)
-  assert.equal(render(factory, 'two'), render(trailing, 'two'))
-  assert.equal(render(factory, 'two', 'flat', 'hover'), render(hover, 'two'))
+  const subtitle = render(trailing, 'two')
+  const card = render(hover, 'two')
+  assert.match(subtitle, /data-dsh-session-workspace="subtitle"/)
+  assert.match(subtitle, /text-overflow:ellipsis.*white-space:nowrap.*模型评估 &lt;A&gt; &amp; 项目组/)
+  assert.doesNotMatch(subtitle, /background-color|max-inline-size|tabindex/)
+  assert.match(card, /overflow-wrap:anywhere.*工作区名称.*模型评估 &lt;A&gt; &amp; 项目组/)
+  assert.doesNotMatch(card, /data-dsh-session-workspace="subtitle"/)
+  assert.equal(render(factory, 'two'), subtitle)
+  assert.equal(render(factory, 'two', 'flat', 'hover'), card)
   assert.match(render(trailing, 'three'), />Design</)
   assert.match(render(trailing, 'four'), />Sketches</)
   assert.match(render(trailing, 'orphan'), /未分组/)
@@ -169,6 +174,14 @@ test('flat rows show their own workspace and follow membership, name, locale and
   assert.match(render(trailing, 'one'), /未分组/)
   assert.match(render(trailing, 'two'), /新项目/)
   assert.match(render(hover, 'orphan'), /新项目/)
+})
+
+test('flat titles span the first line while the workspace leaves room for native time and actions below', async () => {
+  const bundle = await readFile(new URL('../client.js', import.meta.url), 'utf8')
+  assert.match(bundle, /\[role="treeitem"\]\:has\(> /)
+  assert.match(bundle, /grid-template-columns: 16px minmax\(0, 1fr\) auto auto;/)
+  assert.match(bundle, /> :nth-child\(2\) \{\s*grid-column: 2 \/ -1;/)
+  assert.match(bundle, /grid-area: 2 \/ 2;[^}]*pointer-events: none;/)
 })
 
 test('uses lightweight row-level empty state aligned to the 34px content rail with subtle hover fill', async () => {
