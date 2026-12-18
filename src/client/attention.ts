@@ -2,6 +2,7 @@ import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-sess
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { IdlePages } from './idle-page.js'
+import type { Mode } from './preferences.js'
 
 export type ArchiveFilter = 'default' | 'show' | 'only'
 
@@ -54,7 +55,7 @@ export function sessionVisibility(
 }
 
 export function listHeadingCount(
-  mode: 'all' | 'collapsed' | 'attention',
+  mode: Mode,
   ready: boolean,
   filter: ArchiveFilter,
   ids: readonly SessionSummary['id'][],

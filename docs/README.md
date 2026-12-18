@@ -40,15 +40,20 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 同一会话只算一次，不受分组折叠或空闲会话分页影响，「收起」排除只因置顶或当前选中而保留的会话，无活动或草稿时不显示数字。
 目录或工作区尚未加载完成时不显示数字。
 「仅显示归档」时，展开态显示归档数，「需关注」不筛选归档行，也不替换归档的空状态与操作（包含归档为空时的原位提示）。
-「隐藏会话列表」偏好保存在浏览器本地存储键 `dsh.session-list-toggle.hide-list.v1`（默认 `false`），
-通过共享外部存储与 `storage` 事件在插件详情页（`plugins.bundle.config`、
+
+## 视图偏好
+
+[视图偏好](../src/client/preferences.ts)通过共享外部存储与 `storage` 事件在插件详情页（`plugins.bundle.config`、
 `@miorin/dsh-plugin-knobs-ui`）与 DSH 通用设置（`settings.general.item`）之间实时同步。
-开启后，`ListToggle` 在展开侧栏内卸载三态标题与筛选并注入 `HIDDEN_LIST_STYLE`，
+`dsh.session-list-toggle.default-view.v1` 保存 `all`、`collapsed` 或 `attention`，缺失或无效时使用 `attention`。
+客户端启动时读取一次作为当前视图。之后保存默认值或收到其他窗口的更改只更新设置，点击标题仅改变当前视图。
+`dsh.session-list-toggle.hide-list.v1` 保存「隐藏会话列表」开关，默认 `false`。
+开启后，`ListToggle` 在展开侧栏内卸载标题与筛选并注入 `HIDDEN_LIST_STYLE`，
 仅在识别到含搜索输入与列表区的浏览结构时隐藏普通 `[data-sidebar-workspace-header]` 与 `[data-sidebar-list-area]`，
 保留顶部常驻会话与收起态图标；
 触发搜索（`input[tabindex="0"]`）时临时露出搜索框并在 `<SearchResults>` 挂载（无 `[data-row-key]`）后展示结果，
 退出搜索后自动恢复隐藏。
-升级后检查标题对齐、三态切换、行级空态提示与左对齐空闲展开按钮、隐藏会话列表开关与快捷键搜索恢复、
+升级后检查标题对齐、默认视图与临时切换、行级空态提示与左对齐空闲展开按钮、隐藏会话列表开关与快捷键搜索恢复、
 折叠组标题、组内「显示更多」、搜索恢复，以及 Tab、Enter 和 Space。
 停用插件应立即移除按钮、设置项和样式。
 

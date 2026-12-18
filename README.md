@@ -2,8 +2,13 @@
 
 [简体中文](README.zh.md)
 
-Click the **Workspaces** or **Sessions** heading (or its arrow) in the left sidebar
-to cycle **All → Collapsed → Needs attention** (the sidebar starts in **Needs attention**).
+Click the **Workspaces** or **Sessions** heading (or its arrow) in the left sidebar to cycle
+through **All → Collapsed → Needs attention**.
+
+Choose **Default session list view** under **Settings → General**, or **Default view** on the plugin page.
+The choice is saved on this device and applies when you next open or reload the page.
+It starts at **Needs attention**.
+Clicking the heading changes only the current page.
 
 - **Needs attention** keeps the current session, pinned sessions, sessions with pending approvals, plan reviews,
   questions, active turns/subagents, unread completions, or unsent drafts (when **Session draft** is enabled);
@@ -12,11 +17,11 @@ to cycle **All → Collapsed → Needs attention** (the sidebar starts in **Need
   **Collapsed** counts only sessions with activity or drafts; **Search** temporarily shows native results
   and restores your mode when closed.
 - To show workspace names below titles in the flat list, enable **Session workspace subtitle** separately.
-- **Hide session list** (synchronized in the plugin detail page and **Settings → General**) hides the ordinary workspace
-  and session list in the expanded sidebar while keeping watched sessions, collapsed-rail icons,
-  and sidebar search available.
+- **Collapsed** keeps the heading available. **Hide session list** hides both the heading and the list,
+  leaving watched sessions, collapsed-rail icons and sidebar search available.
+  Turn it off on the plugin page or under **Settings → General** to bring the heading back.
 
-Requires DeepSeek Harness `0.2.2-rc.5` or newer.
+For the DeepSeek Harness `0.3.0` release line.
 Enable **Three sidebar list modes** in **List Modular Improvement Plan**, or run `pnpm install` in this directory
 and select it in **Plugins → Add plugin** (remove any standalone `@miorin/dsh-workspace-list-toggle` first;
 never install both standalone and aggregate copies).

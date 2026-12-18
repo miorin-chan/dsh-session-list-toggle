@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { Mode } from './index.js'
+import type { Mode } from './preferences.js'
 
 export const LIST_MOTION_MS = 180
 export const LIST_CLOSING = 'data-dsh-workspace-list-closing'

@@ -52,6 +52,9 @@ test('registers only sidebar controls and settings and releases them on unload',
           assert.ok(dictionary.settingsSection)
           assert.ok(dictionary.hideList)
           assert.ok(dictionary.hideListHint)
+          for (const key of ['defaultView', 'listDefaultView', 'defaultHint', 'hiddenHint', 'all', 'collapsed', 'modeAttention', 'saveFailed']) {
+            assert.ok(dictionary[key], key)
+          }
           for (const key of ['totalCount', 'retainedCount', 'followUpCount', 'archiveCount']) {
             assert.match(dictionary[key], /\{count\}/)
           }

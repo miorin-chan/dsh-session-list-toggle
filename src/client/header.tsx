@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 // DSH 0.2.2-rc.5 Web module table, @deepseek-ai/dsh-client-ui-primitives src/index.ts.
 import { Button, IconTriangleRightFillRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import { LIST_CLOSING } from './list-motion.js'
-import type { Mode } from './index.js'
+import type { Mode } from './preferences.js'
 
 export const SCROLLPORT = '[data-sidebar-scrollport]'
 const HEADER = '[data-sidebar-workspace-header]'
