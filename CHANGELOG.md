@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 — 2026-12-19
+
+- Add a setting to choose the default session list view.
+- Move workspace subtitles into `@miorin/dsh-session-workspace-label`
+  while keeping flat session actions aligned beside the title.
+- Repin DSH type dependencies for `0.3.0-rc.4`.
+
 ## 0.1.3 — 2026-12-15
 
 - Allow hiding the ordinary session list and simplify empty states on DSH 0.3.0.
