@@ -30,8 +30,10 @@ never install both standalone and aggregate copies).
 
 **Needs attention** keeps the current session visible and lets you reveal more idle sessions (Chinese UI).
 
-| | Light | Dark |
-| --- | --- | --- |
-| Needs attention view | ![Needs attention view with the current session and a button to reveal more idle sessions (light theme)](docs/assets/screenshots/main-light.png) | ![Needs attention view with the current session and a button to reveal more idle sessions (dark theme)](docs/assets/screenshots/main-dark.png) |
+**Needs attention view**
+
+<picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img
+width="221" alt="Needs attention view with the current session and a button to reveal more idle sessions"
+src="docs/assets/screenshots/main-light.png"> </picture>
 
 [Project documentation](docs/README.md)
