@@ -41,6 +41,12 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 目录或工作区尚未加载完成时不显示数字。
 「仅显示归档」时，展开态显示归档数，「需关注」不筛选归档行，也不替换归档的空状态与操作（包含归档为空时的原位提示）。
 
+仅在侧栏展开、列表未隐藏且缺少实时筛选时，[归档筛选](../src/client/archive-filter.ts)才读取视图偏好。
+若标题标签插件提供 `miorinWorkspaceArchiveFilter`，列表订阅该服务，与标签共用一次读取。
+服务缺失或停用时，列表自行每 250 毫秒检查一次，原文变化后才解析。
+其他窗口修改该键或清空存储时立即重读。
+只识别顶层 `archivedFilter` 的 `show` 与 `only`，其余情况使用 `default`。
+
 ## 视图偏好
 
 [视图偏好](../src/client/preferences.ts)通过共享外部存储与 `storage` 事件在插件详情页（`plugins.bundle.config`、

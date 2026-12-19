@@ -28,6 +28,7 @@ test('registers only sidebar controls and settings and releases them on unload',
   const active = new Map()
   const storageListeners = new Set()
   const injectedSlots = []
+  const services = []
   globalThis.window = {
     localStorage: {
       getItem() { return null },
@@ -41,7 +42,7 @@ test('registers only sidebar controls and settings and releases them on unload',
     },
   }
   const ctx = {
-    inject(services) { assert.deepEqual(services, ['sessionDraftIndicators']) },
+    inject(deps) { services.push(deps) },
     effect(setup) { cleanups.push(setup()) },
     locale: {
       register(namespace, labels) {
@@ -85,6 +86,7 @@ test('registers only sidebar controls and settings and releases them on unload',
   plugin.apply(ctx)
 
   assert.equal(active.get('locale'), 'dsh-session-list-toggle')
+  assert.deepEqual(services, [['sessionDraftIndicators'], ['miorinWorkspaceArchiveFilter']])
   assert.deepEqual(injectedSlots, ['plugins.bundle.config', 'settings.general.item', 'sidebar.footer.action'])
   assert.deepEqual(active.get('plugins.bundle.config'), {
     name: 'plugins.bundle.config', key: '@miorin/dsh-session-list-toggle', locale: 'dsh-session-list-toggle',

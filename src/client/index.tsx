@@ -12,10 +12,11 @@ import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-sess
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { withKnobsLabels } from '@miorin/dsh-plugin-knobs-ui'
 import { listHeadingCount, ordinarySessionIds, sessionVisibility, workspaceVisibility } from './attention.js'
+import { connectArchiveFilter } from './archive-filter.js'
 import { createOrdinaryListSource } from './ordinary-list-source.js'
 import { connectDrafts } from './drafts.js'
 import { createListPreferences, type Mode } from './preferences.js'
-import { IdleControls, useArchiveFilter } from './idle-control.js'
+import { IdleControls } from './idle-control.js'
 import { updateIdlePages } from './idle-page.js'
 import type { IdlePages } from './idle-page.js'
 import { useListMotion } from './list-motion.js'
@@ -265,11 +266,14 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
   </>
 }
 
-function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useSessionStatus, useWorkspaces, draftSource, ordinaryListSource }: AttentionProps & {
+const skipFallback = () => () => {}
+
+function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useSessionStatus, useWorkspaces, draftSource, ordinaryListSource, archiveFilter }: AttentionProps & {
   mode: Mode
   onCycle: () => void
   locale: string
   ordinaryListSource: ReturnType<typeof createOrdinaryListSource>
+  archiveFilter: ReturnType<typeof connectArchiveFilter>
 }) {
   const list = useSessions((value: SessionListState) => value)
   const workspace: WorkspaceSnapshot = useWorkspaces((value: WorkspaceSnapshot) => value)
@@ -278,7 +282,10 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
   const ordinaryScope = useSyncExternalStore(ordinaryListSource.subscribe, ordinaryListSource.getSnapshot)
   const panelActive = usePanelInfo((info: PanelInfo) => info.activePanelId !== null)
   const main = Object.values<SessionSummary>(list.byId).find(session => (session.retainedBy.mainView ?? 0) > 0)?.id
-  const filter = useArchiveFilter(ordinaryScope?.archiveFilter)
+  const filter = useSyncExternalStore(
+    ordinaryScope ? skipFallback : archiveFilter.subscribe,
+    () => ordinaryScope?.archiveFilter ?? archiveFilter.getSnapshot(),
+  )
   const archivedOnly = filter === 'only'
   const ready = list.phase === 'ready' && workspace.phase === 'ready'
   const ordinaryIds = ordinarySessionIds(list, workspace.archivedSessionIds, filter, main, ordinaryScope?.excludedIds)
@@ -308,10 +315,14 @@ export function apply(ctx: Context): void {
   const preferences = createListPreferences(storage)
   const draftSource = connectDrafts(ctx)
   const ordinaryListSource = createOrdinaryListSource(ctx.slots)
+  const archiveFilter = connectArchiveFilter(ctx)
   ctx.effect(() => ctx.locale.register(NS, LABELS))
   ctx.effect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {}
-    const onStorage = (event: StorageEvent) => preferences.sync(event.key)
+    const onStorage = (event: StorageEvent) => {
+      preferences.sync(event.key)
+      archiveFilter.onStorage(event.key)
+    }
     window.addEventListener('storage', onStorage)
     return () => { window.removeEventListener('storage', onStorage) }
   })
@@ -333,7 +344,7 @@ export function apply(ctx: Context): void {
     const prepareMotion = useListMotion(mode, wide && !hidden, BROWSING_LIST, SCROLLPORT)
     if (!wide) return null
     if (hidden) return <style>{HIDDEN_LIST_STYLE}</style>
-    return <ListContent {...{ mode, t, usePanelInfo, useSessions, useSessionStatus, useWorkspaces, draftSource, ordinaryListSource }}
+    return <ListContent {...{ mode, t, usePanelInfo, useSessions, useSessionStatus, useWorkspaces, draftSource, ordinaryListSource, archiveFilter }}
       locale={ctx.locale.getLocale().active} onCycle={() => {
         prepareMotion(preferences.nextView())
         preferences.cycle()

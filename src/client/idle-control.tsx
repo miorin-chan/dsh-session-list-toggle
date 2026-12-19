@@ -1,9 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { ArchiveFilter } from './attention.js'
 import { IDLE_PAGE_SIZE, loadNativePage, scanIdlePage } from './idle-page.js'
 import type { IdlePages, IdleScopeKey } from './idle-page.js'
-import { WORKSPACE_VIEW_KEY } from './ordinary-list-source.js'
 
 const WORKSPACE = 'workspace:'
 const WORKSPACE_ROW = `[data-row-key^="${WORKSPACE}"]`
@@ -23,19 +21,6 @@ interface IdleControlsProps {
   collapseLabel: string
   loadingLabel: string
   emptyLabel: string
-}
-
-export function useArchiveFilter(browserFilter: ArchiveFilter | undefined): ArchiveFilter {
-  const [filter, setFilter] = useState(readArchiveFilter)
-  useEffect(() => {
-    if (browserFilter !== undefined) return
-    // The native browser does not expose its live filter to the footer slot.
-    const sync = () => setFilter(readArchiveFilter())
-    sync()
-    const timer = window.setInterval(sync, 250)
-    return () => window.clearInterval(timer)
-  }, [browserFilter])
-  return browserFilter ?? filter
 }
 
 export function IdleControls({ listSelector, scrollportSelector, browsingSelector, idle, idleGroups, shown, onChange, moreLabel, collapseLabel, loadingLabel, emptyLabel }: IdleControlsProps) {
@@ -104,16 +89,6 @@ export function IdleControls({ listSelector, scrollportSelector, browsingSelecto
         idle={candidates} shown={shown.get(scope.key) ?? null} />
     })}
   </>
-}
-
-function readArchiveFilter(): ArchiveFilter {
-  try {
-    const filter: unknown = JSON.parse(window.localStorage.getItem(WORKSPACE_VIEW_KEY) ?? 'null')?.archivedFilter
-    if (filter === 'only' || filter === 'show') return filter
-  } catch {
-    // Use the native default if storage is unavailable or malformed.
-  }
-  return 'default'
 }
 
 function addedRows(list: HTMLElement, ids: readonly string[]) {
