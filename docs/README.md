@@ -38,7 +38,7 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 
 ## 共享列表与归档筛选
 
-[列表数据源](../src/client/ordinary-list-source.ts)只订阅当前显示的 `sidebar.workspaces` 浏览区的 `ordinaryListScope`。
+`@miorin/dsh-session-list/scope` 只订阅当前显示的 `sidebar.workspaces` 浏览区的 `ordinaryListScope`。
 快照中的 `excludedIds` 排除已移入常驻区的会话，`archiveFilter` 给出实时筛选，
 `viewingArchiveId` 是主面板正在查看的归档编号。
 旧版浏览区缺少编号或编号格式无效时，保留前两项，按没有查看目标处理。
@@ -53,6 +53,7 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 
 「全部」统计可列出的会话，「需关注」统计保留的会话，每条会话只算一次，不受分组折叠或空闲会话分页影响。
 「收起」只统计普通会话的活动和草稿。
+普通列表与常驻区都通过共享包的 `attention`、`drafts` 判定活动与订阅草稿。
 目录或工作区尚未加载完成时不显示数字，「需关注」与「收起」的零计数也省略。
 「仅显示归档」时，展开态显示归档数，「需关注」不筛选归档行，也不替换归档的空状态与操作（包含归档为空时的原位提示）。
 
@@ -69,6 +70,8 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 `dsh.session-list-toggle.default-view.v1` 保存 `all`、`collapsed` 或 `attention`，缺失或无效时使用 `attention`。
 客户端启动时读取一次作为当前视图。之后保存默认值或收到其他窗口的更改只更新设置，点击标题仅改变当前视图。
 `dsh.session-list-toggle.hide-list.v1` 保存「隐藏会话列表」开关，默认 `false`。
+共享包的 `preferences` 让场景设置沿用同一键和值格式。
+它也提供常驻区与普通列表的三态切换顺序，各区分别保存默认视图。
 开启后，`ListToggle` 在展开侧栏内卸载标题与筛选并注入 `HIDDEN_LIST_STYLE`，
 仅在识别到含搜索输入与列表区的浏览结构时隐藏普通 `[data-sidebar-workspace-header]` 与 `[data-sidebar-list-area]`，
 保留顶部常驻会话与收起态图标；
@@ -91,7 +94,7 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 
 ## 代码验证
 
-新检出后在项目根运行 `pnpm install --frozen-lockfile`。
+新检出后按[源码构建说明](../README.zh.md)准备共享库和插件。
 改动源码后运行 `npm run build`、`npm test`、`npm run check` 和 `npm pack --dry-run --json`。
 从工作区根运行 `node tools/new-dsh-plugin/cli.mts --check plugins/dsh-session-list-toggle`。
 

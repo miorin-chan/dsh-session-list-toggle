@@ -26,10 +26,14 @@ Clicking the heading changes only the current page.
   leaving watched sessions, collapsed-rail icons and sidebar search available.
   Turn it off on the plugin page or under **Settings → General** to bring the heading back.
 
-For the DeepSeek Harness `0.3.0` release line.
-Enable **Three sidebar list modes** in **List Modular Improvement Plan**, or run `pnpm install` in this directory
-and select it in **Plugins → Add plugin** (remove any standalone `@miorin/dsh-workspace-list-toggle` first;
-never install both standalone and aggregate copies).
+For the DeepSeek Harness `0.3.0` release line. Enable **Three sidebar list modes**
+in **List Modular Improvement Plan** or select the built directory in **Plugins → Add plugin**.
+Remove any standalone `@miorin/dsh-workspace-list-toggle` first.
+Use one installation per profile.
+
+To build from source, run `pnpm --dir ../../packages/dsh-session-list install --frozen-lockfile`
+and then `pnpm install --frozen-lockfile` here.
+The plugin bundles its list helpers.
 
 ## Screenshots
 

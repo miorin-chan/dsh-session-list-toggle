@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createOrdinaryListSource } from '../src/client/ordinary-list-source.ts'
+import { createOrdinaryListSource } from '@miorin/dsh-session-list/scope'
 
 function slotHarness(initialEntries: Record<string, unknown>[] = []) {
   let entries = [...initialEntries]

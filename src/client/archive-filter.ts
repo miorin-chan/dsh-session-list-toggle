@@ -1,9 +1,7 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { ArchiveFilter } from './ordinary-list-source.js'
-
-// ui-workspace 0.3.0-rc.4, src/client/stores.ts, createWorkspaceViewStore.
-const WORKSPACE_VIEW_KEY = 'dsh.workspace.view.v5'
-const SERVICE = 'miorinWorkspaceArchiveFilter'
+import {
+  ARCHIVE_FILTER_SERVICE, asArchiveFilter, WORKSPACE_VIEW_KEY, type ArchiveFilter,
+} from '@miorin/dsh-session-list/scope'
 
 /** Optional read-only service provided by dsh-workspace-title-badge. */
 interface FilterSource {
@@ -17,10 +15,6 @@ function isFilterSource(value: unknown): value is FilterSource {
     && 'subscribe' in value && typeof value.subscribe === 'function'
 }
 
-function asFilter(value: unknown): ArchiveFilter {
-  return value === 'only' || value === 'show' ? value : 'default'
-}
-
 /** Read only while the visible list has no live filter from its browser. */
 export function connectArchiveFilter(ctx: Context) {
   let previous: string | null | undefined
@@ -32,13 +26,13 @@ export function connectArchiveFilter(ctx: Context) {
   let stop: (() => void) | undefined
 
   function read(): ArchiveFilter {
-    if (shared) return asFilter(shared.getSnapshot())
+    if (shared) return asArchiveFilter(shared.getSnapshot())
     let raw: string | null | undefined
     try { raw = window.localStorage.getItem(WORKSPACE_VIEW_KEY) } catch { /* Storage is unavailable. */ }
     if (raw === previous) return stored
     previous = raw
     try {
-      stored = raw == null ? 'default' : asFilter(JSON.parse(raw)?.archivedFilter)
+      stored = raw == null ? 'default' : asArchiveFilter(JSON.parse(raw)?.archivedFilter)
     } catch {
       stored = 'default'
     }
@@ -67,8 +61,8 @@ export function connectArchiveFilter(ctx: Context) {
     sync()
   }
 
-  ctx.inject([SERVICE], child => {
-    const source: unknown = child.get(SERVICE)
+  ctx.inject([ARCHIVE_FILTER_SERVICE], child => {
+    const source: unknown = child.get(ARCHIVE_FILTER_SERVICE)
     if (!isFilterSource(source)) return
     child.effect(() => {
       bind(source)

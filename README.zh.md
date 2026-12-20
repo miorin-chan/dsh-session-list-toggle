@@ -19,9 +19,13 @@
   **隐藏会话列表** 会连标题一起隐藏，仍保留常驻会话、收起态图标与快捷键搜索。
   可在插件详情或 **设置 → 通用设置** 关闭隐藏。
 
-适用于 DeepSeek Harness `0.3.0` 系列。可在 **列表模块化改良计划** 中启用 **会话列表视图**，
-或在源码目录运行 `pnpm install` 后从 **插件 → 添加插件** 选择本目录。
+适用于 DeepSeek Harness `0.3.0` 系列。
+可在 **列表模块化改良计划** 中启用 **会话列表视图**，或从 **插件 → 添加插件** 选择构建后的插件目录。
 若曾单独安装 `@miorin/dsh-workspace-list-toggle` 请先移除，勿与聚合包重复安装。
+
+从源码构建时，在本目录依次运行 `pnpm --dir ../../packages/dsh-session-list install --frozen-lockfile`
+和 `pnpm install --frozen-lockfile`。
+列表辅助函数随插件打包。
 
 ## 界面截图
 
