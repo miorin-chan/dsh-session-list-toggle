@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { listHeadingCount, ordinarySessionIds, sessionVisibility, workspaceVisibility } from '../src/client/attention.ts'
+import { listHeadingCount, ordinarySessions, sessionVisibility, workspaceVisibility } from '../src/client/attention.ts'
 import { updateIdlePages } from '../src/client/idle-page.ts'
 
-const session = (id, fields = {}) => ({ id, updatedAt: 1, running: false, ...fields })
+const session = (id, fields = {}) => ({ id, updatedAt: 1, running: false, retainedBy: {}, ...fields })
+const mainSession = (id, fields = {}) => session(id, { retainedBy: { mainView: 1 }, ...fields })
 const status = fields => ({ running: false, completionUnread: false, ...fields })
+const scope = (archiveFilter = 'default', viewingArchiveId = null, excludedIds = new Set()) =>
+  ({ archiveFilter, viewingArchiveId, excludedIds })
 
 function catalog(sessions, projectionsBySession = {}) {
   return {
@@ -35,7 +38,7 @@ test('finds attention rows across the catalog without consulting workspace expan
   ])
 
   const workspace = { archivedSessionIds: ['archived'], pinnedSessionIds: [] }
-  const ids = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', undefined)
+  const { ids } = ordinarySessions(list, workspace.archivedSessionIds, scope())
   assert.deepEqual(sessionVisibility(list, statuses, workspace, ids), {
     attention: ['unread', 'parent-in-folded-workspace', 'running', 'question', 'review', 'approval'],
     idle: ['idle'], followUp: 6,
@@ -46,15 +49,15 @@ test('finds attention rows across the catalog without consulting workspace expan
 
 test('keeps the current session through read and focus changes without counting it as idle', () => {
   const list = catalog([
-    session('first'),
+    mainSession('first'),
     session('running', { running: true }),
     session('second'),
   ])
   const workspace = { archivedSessionIds: [], pinnedSessionIds: [] }
   const statuses = new Map([['first', status({ completionUnread: true })]])
-  const ids = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', 'first')
+  const { ids, current } = ordinarySessions(list, workspace.archivedSessionIds, scope())
 
-  assert.deepEqual(sessionVisibility(list, statuses, workspace, ids, { current: 'first' }), {
+  assert.deepEqual(sessionVisibility(list, statuses, workspace, ids, { current }), {
     attention: ['first', 'running'], idle: ['second'], followUp: 2,
   })
   statuses.set('first', status({ completionUnread: false }))
@@ -68,8 +71,8 @@ test('keeps the current session through read and focus changes without counting 
     attention: ['running'], idle: ['first', 'second'], followUp: 1,
   })
   const archived = { ...workspace, archivedSessionIds: ['first'] }
-  assert.deepEqual(ordinarySessionIds(list, archived.archivedSessionIds, 'default', 'first'), ['running', 'second'])
-  const archivedShownIds = ordinarySessionIds(list, archived.archivedSessionIds, 'show', 'first')
+  assert.deepEqual(ordinarySessions(list, archived.archivedSessionIds, scope()).ids, ['running', 'second'])
+  const { ids: archivedShownIds } = ordinarySessions(list, archived.archivedSessionIds, scope('show'))
   assert.deepEqual(sessionVisibility(list, statuses, archived, archivedShownIds, { current: 'first' }), {
     attention: ['first', 'running'], idle: ['second'], followUp: 1,
   })
@@ -81,7 +84,7 @@ test('keeps the current session through read and focus changes without counting 
 test('keeps sessions with drafts, drops absent draft criterion, and excludes non-current blank drafts', () => {
   const list = catalog([
     session('draft'),
-    session('new-draft', { blank: true }),
+    mainSession('new-draft', { blank: true }),
     session('stale-blank', { blank: true }),
     session('archived'),
     session('subagent', { origin: 'subagent' }),
@@ -91,7 +94,7 @@ test('keeps sessions with drafts, drops absent draft criterion, and excludes non
   const workspace = { archivedSessionIds: ['archived'], pinnedSessionIds: [] }
   const drafts = new Set(['draft', 'new-draft', 'stale-blank', 'archived', 'subagent', 'missing'])
 
-  const ids = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', 'new-draft')
+  const { ids } = ordinarySessions(list, workspace.archivedSessionIds, scope())
   assert.deepEqual(ids, ['draft', 'new-draft', 'idle'])
   assert.deepEqual(sessionVisibility(list, statuses, workspace, ids, { current: 'new-draft', drafts }), {
     attention: ['draft', 'new-draft'], idle: ['idle'], followUp: 2,
@@ -119,7 +122,7 @@ test('keeps idle pinned sessions and reapplies attention rules when they are unp
     archivedSessionIds: ['archived-pinned'],
     pinnedSessionIds: ['idle-pinned', 'running-pinned', 'archived-pinned', 'missing'],
   }
-  const ids = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', undefined)
+  const { ids } = ordinarySessions(list, workspace.archivedSessionIds, scope())
 
   assert.deepEqual(sessionVisibility(list, statuses, workspace, ids), {
     attention: ['idle-pinned', 'running-pinned'], idle: ['unpinned'], followUp: 1,
@@ -131,15 +134,15 @@ test('keeps idle pinned sessions and reapplies attention rules when they are unp
 
 test('heading distinguishes total, retained, follow-up, archives and unknown counts', () => {
   const list = catalog([
-    session('current', { blank: true }), session('other-blank', { blank: true }), session('idle'),
+    mainSession('current', { blank: true }), session('other-blank', { blank: true }), session('idle'),
     session('pinned'), session('unread'), session('archived', { running: true }),
     session('child', { origin: 'subagent', running: true }),
   ])
   const workspace = { phase: 'ready', archivedSessionIds: ['archived'], pinnedSessionIds: ['pinned'] }
   const statuses = new Map([['unread', status({ completionUnread: true })]])
   const heading = (mode, filter = 'default', snapshot = list, ready = snapshot.phase === 'ready' && workspace.phase === 'ready') => {
-    const ids = ordinarySessionIds(snapshot, workspace.archivedSessionIds, filter, 'current')
-    const visibility = filter === 'only' ? undefined : sessionVisibility(snapshot, statuses, workspace, ids, { current: 'current' })
+    const { ids, current } = ordinarySessions(snapshot, workspace.archivedSessionIds, scope(filter))
+    const visibility = filter === 'only' ? undefined : sessionVisibility(snapshot, statuses, workspace, ids, { current })
     return listHeadingCount(mode, ready, filter, ids, visibility)
   }
 
@@ -155,7 +158,8 @@ test('heading distinguishes total, retained, follow-up, archives and unknown cou
   assert.equal(heading('attention', 'default', catalog([])), undefined)
   assert.equal(heading('attention', 'show', catalog([])), undefined)
   assert.deepEqual(heading('attention', 'only', catalog([])), { key: 'archiveCount', value: 0 })
-  const quiet = sessionVisibility(list, new Map(), workspace, ordinarySessionIds(list, workspace.archivedSessionIds, 'default', 'current'), { current: 'current' })
+  const { ids, current } = ordinarySessions(list, workspace.archivedSessionIds, scope())
+  const quiet = sessionVisibility(list, new Map(), workspace, ids, { current })
   assert.equal(listHeadingCount('collapsed', true, 'default', [], quiet), undefined)
 })
 
@@ -186,22 +190,23 @@ test('keeps workspaces with attention or previously disclosed idle sessions', ()
 })
 
 test('switching from New Session to watched vs non-watched session keeps counts and groups aligned with ordinary rows', () => {
-  const list = catalog([
+  const sessions = [
     session('blank-new', { blank: true }),
     session('watched-quiet'),
     session('ordinary-idle'),
-  ])
+  ]
   const items = [
     { workspaceId: 'ws-watched', sessionIds: ['watched-quiet'] },
     { workspaceId: 'ws-plain', sessionIds: ['ordinary-idle'] },
   ]
   const workspace = { phase: 'ready', archivedSessionIds: [], pinnedSessionIds: [] }
   const statuses = new Map()
-  const excluded = new Set(['watched-quiet'])
+  const ordinary = scope('default', null, new Set(['watched-quiet']))
 
   const viewFor = (main) => {
-    const ids = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', main, excluded)
-    const visibility = sessionVisibility(list, statuses, workspace, ids, { current: main })
+    const list = catalog(sessions.map(row => row.id === main ? { ...row, retainedBy: { mainView: 1 } } : row))
+    const { ids, current } = ordinarySessions(list, workspace.archivedSessionIds, ordinary)
+    const visibility = sessionVisibility(list, statuses, workspace, ids, { current })
     const tree = workspaceVisibility(items, visibility.attention, visibility.idle, new Map())
     return {
       ids,
@@ -243,7 +248,7 @@ test('switching from New Session to watched vs non-watched session keeps counts 
 
 test('excludes watched pinned, active, draft, idle, disclosed-idle, and ungrouped sessions and restores on unwatch', () => {
   const list = catalog([
-    session('pinned-watched', { running: true }),
+    mainSession('pinned-watched', { running: true }),
     session('parent-watched'),
     session('child', { origin: 'subagent', running: true }),
     session('unread-watched'),
@@ -268,7 +273,8 @@ test('excludes watched pinned, active, draft, idle, disclosed-idle, and ungroupe
     'pinned-watched', 'parent-watched', 'unread-watched', 'draft-watched', 'disclosed-watched', 'ungrouped-watched',
   ])
 
-  const ids = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', 'pinned-watched', excluded)
+  const rows = excludedIds => ordinarySessions(list, workspace.archivedSessionIds, scope('default', null, excludedIds))
+  const { ids } = rows(excluded)
   assert.deepEqual(ids, ['ordinary-idle'])
   const visibility = sessionVisibility(list, statuses, workspace, ids, { current: 'pinned-watched', drafts })
   assert.deepEqual(visibility, { attention: [], idle: ['ordinary-idle'], followUp: 0 })
@@ -285,7 +291,7 @@ test('excludes watched pinned, active, draft, idle, disclosed-idle, and ungroupe
 
   // Watching every session yields zero ordinary counts across modes.
   const allWatched = new Set([...excluded, 'ordinary-idle'])
-  const emptyIds = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', undefined, allWatched)
+  const { ids: emptyIds } = rows(allWatched)
   const emptyVis = sessionVisibility(list, statuses, workspace, emptyIds)
   assert.equal(listHeadingCount('all', true, 'default', emptyIds, emptyVis)?.value, 0)
   assert.equal(listHeadingCount('attention', true, 'default', emptyIds, emptyVis), undefined)
@@ -293,7 +299,7 @@ test('excludes watched pinned, active, draft, idle, disclosed-idle, and ungroupe
 
   // Unwatching pinned-watched immediately restores it to ordinary counts and ws-pin group.
   const restoredExcluded = new Set([...excluded].filter(id => id !== 'pinned-watched'))
-  const restoredIds = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', 'ordinary-idle', restoredExcluded)
+  const { ids: restoredIds } = rows(restoredExcluded)
   const restoredVis = sessionVisibility(list, statuses, workspace, restoredIds, { current: 'ordinary-idle', drafts })
   assert.deepEqual(restoredIds, ['pinned-watched', 'ordinary-idle'])
   assert.deepEqual(listHeadingCount('all', true, 'default', restoredIds, restoredVis), { key: 'totalCount', value: 2 })
@@ -306,7 +312,7 @@ test('excludes watched pinned, active, draft, idle, disclosed-idle, and ungroupe
 
 test('archived sessions stay excluded in default view and suppress activity and pins when shown', () => {
   const list = catalog([
-    session('arch-pinned', { running: true }),
+    mainSession('arch-pinned', { running: true }),
     session('arch-draft'),
     session('ordinary'),
   ])
@@ -315,11 +321,11 @@ test('archived sessions stay excluded in default view and suppress activity and 
   const drafts = new Set(['arch-draft'])
 
   // Default view hides archived sessions even if running, pinned, drafted, or retained in mainView.
-  const defaultIds = ordinarySessionIds(list, workspace.archivedSessionIds, 'default', 'arch-pinned')
+  const { ids: defaultIds } = ordinarySessions(list, workspace.archivedSessionIds, scope())
   assert.deepEqual(defaultIds, ['ordinary'])
 
   // Show-archived includes them in totalCount, suppresses followUp and pin retention, and only highlights an active current row.
-  const shownIds = ordinarySessionIds(list, workspace.archivedSessionIds, 'show', undefined)
+  const { ids: shownIds } = ordinarySessions(list, workspace.archivedSessionIds, scope('show'), true)
   assert.deepEqual(shownIds, ['arch-pinned', 'arch-draft', 'ordinary'])
   const shownVis = sessionVisibility(list, statuses, workspace, shownIds, { drafts })
   assert.deepEqual(shownVis, { attention: [], idle: ['arch-pinned', 'arch-draft', 'ordinary'], followUp: 0 })
@@ -328,4 +334,103 @@ test('archived sessions stay excluded in default view and suppress activity and 
 
   const shownCurrentVis = sessionVisibility(list, statuses, workspace, shownIds, { current: 'arch-pinned', drafts })
   assert.deepEqual(shownCurrentVis, { attention: ['arch-pinned'], idle: ['arch-draft', 'ordinary'], followUp: 0 })
+})
+
+test('a viewed archive takes the single selection in place across filters, switches and exit', () => {
+  const list = catalog([
+    session('first', { running: true }), mainSession('main'), session('watched', { running: true }),
+    session('running', { running: true }), session('second'), session('pin'), session('draft'), session('quiet'),
+  ])
+  const workspace = { archivedSessionIds: ['first', 'second'], pinnedSessionIds: ['pin', 'first'] }
+  const statuses = new Map([['first', status({ running: true, completionUnread: true, pendingInteraction: { kind: 'question' } })]])
+  const drafts = new Set(['draft', 'first'])
+  const excluded = new Set(['watched'])
+  const view = (filter, target, panelActive = true) => {
+    const { ids, current } = ordinarySessions(list, workspace.archivedSessionIds, scope(filter, target, excluded), panelActive)
+    const visibility = filter === 'only' ? undefined : sessionVisibility(list, statuses, workspace, ids, { current, drafts })
+    const count = mode => listHeadingCount(mode, true, filter, ids, visibility)
+    return { ids, current, visibility, all: count('all'), kept: count('attention'), collapsed: count('collapsed') }
+  }
+
+  const first = view('default', 'first')
+  assert.deepEqual(first, {
+    ids: ['first', 'main', 'running', 'pin', 'draft', 'quiet'], current: 'first',
+    visibility: { attention: ['first', 'running', 'pin', 'draft'], idle: ['main', 'quiet'], followUp: 2 },
+    all: { key: 'totalCount', value: 6 }, kept: { key: 'retainedCount', value: 4 },
+    collapsed: { key: 'followUpCount', value: 2 },
+  })
+  // The shared selection wins even if the panel hook has not caught up yet, in either catalog order.
+  assert.deepEqual(view('default', 'first', false), first)
+  const second = view('default', 'second', false)
+  assert.deepEqual(second.ids, ['main', 'running', 'second', 'pin', 'draft', 'quiet'])
+  assert.deepEqual(second.visibility.attention, ['running', 'second', 'pin', 'draft'])
+  assert.deepEqual(second.kept, first.kept)
+
+  const shown = view('show', 'second')
+  assert.deepEqual(shown.all, { key: 'totalCount', value: 7 })
+  assert.deepEqual(shown.kept, second.kept)
+  assert.deepEqual(shown.visibility.idle, ['first', 'main', 'quiet'])
+  const tree = workspaceVisibility([{ workspaceId: 'project', sessionIds: ['first', 'second'] }],
+    shown.visibility.attention, shown.visibility.idle, new Map([['project', ['second']]]))
+  assert.deepEqual(tree.activeSessionsByGroup.get('project'), ['second'])
+  assert.deepEqual(tree.groupedIds, shown.visibility.attention)
+  assert.deepEqual(view('only', 'second'), {
+    ids: ['first', 'second'], current: 'second', visibility: undefined,
+    all: { key: 'archiveCount', value: 2 }, kept: { key: 'archiveCount', value: 2 }, collapsed: undefined,
+  })
+
+  const exited = view('default', null, false)
+  assert.deepEqual(exited.ids, ['main', 'running', 'pin', 'draft', 'quiet'])
+  assert.deepEqual(exited.visibility.attention, ['main', 'running', 'pin', 'draft'])
+  assert.deepEqual(exited.collapsed, first.collapsed)
+  const otherPanel = view('show', null)
+  assert.deepEqual(otherPanel.visibility.attention, ['running', 'pin', 'draft'])
+  assert.deepEqual(otherPanel.visibility.idle, ['first', 'main', 'second', 'quiet'])
+  assert.deepEqual(workspace.archivedSessionIds, ['first', 'second'])
+  assert.deepEqual([...drafts], ['draft', 'first'])
+})
+
+test('the archive exception cannot bypass catalog membership, ordinary exclusions, origin or blank checks', () => {
+  const list = catalog([
+    mainSession('new', { blank: true }), session('blank', { blank: true }), session('ordinary'),
+    session('child', { origin: 'subagent' }), session('side', { origin: 'side' }),
+    session('watched'), session('archive'),
+  ])
+  list.byId.retained = session('retained') // Retained summaries outside list.ids have no catalog row.
+  list.byId.mismatch = session('other')
+  list.ids.push('missing', 'mismatch')
+  const archived = ['blank', 'child', 'side', 'watched', 'retained', 'missing', 'mismatch', 'archive']
+  const excluded = new Set(['watched'])
+  const rows = (target, archives = archived, filter = 'default') =>
+    ordinarySessions(list, archives, scope(filter, target, excluded), true)
+  for (const target of ['new', 'ordinary', 'blank', 'child', 'side', 'watched', 'retained', 'missing', 'mismatch', null]) {
+    assert.deepEqual(rows(target), { ids: ['new', 'ordinary'], current: undefined }, target)
+    assert.deepEqual(rows(target, archived, 'show'), { ids: ['new', 'ordinary', 'archive'], current: undefined }, target)
+    assert.deepEqual(rows(target, archived, 'only'), { ids: ['archive'], current: undefined }, target)
+  }
+  const { ids, current } = rows('archive')
+  const workspace = { archivedSessionIds: archived, pinnedSessionIds: [] }
+  assert.deepEqual(ids, ['new', 'ordinary', 'archive'])
+  const visibility = sessionVisibility(list, new Map(), workspace, ids, { current })
+  assert.deepEqual(visibility, { attention: ['archive'], idle: ['ordinary'], followUp: 0 })
+  assert.equal(listHeadingCount('collapsed', true, 'default', ids, visibility), undefined)
+  const withDraft = sessionVisibility(list, new Map(), workspace, ids, { current, drafts: new Set(['new']) })
+  assert.deepEqual(withDraft, { attention: ['new', 'archive'], idle: ['ordinary'], followUp: 1 })
+  const restored = archived.filter(id => id !== 'archive')
+  assert.deepEqual(rows('archive', restored), { ids, current: undefined })
+  assert.deepEqual(rows('archive', restored, 'only'), { ids: [], current: undefined })
+})
+
+test('the main row follows side and subagent ancestry without listing children or broken chains', () => {
+  const list = catalog([
+    mainSession('side', { origin: 'side', parentId: 'child' }),
+    session('child', { origin: 'subagent', parentId: 'root' }),
+    session('root', { blank: true }), session('quiet'),
+  ])
+  assert.deepEqual(ordinarySessions(list, [], scope()), { ids: ['root', 'quiet'], current: 'root' })
+  assert.deepEqual(ordinarySessions(list, [], scope(), true), { ids: ['root', 'quiet'], current: undefined })
+  for (const parentId of ['missing', 'side', undefined]) {
+    list.byId.child.parentId = parentId
+    assert.deepEqual(ordinarySessions(list, [], scope()), { ids: ['quiet'], current: undefined })
+  }
 })

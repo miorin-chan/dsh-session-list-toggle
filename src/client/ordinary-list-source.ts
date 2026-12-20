@@ -1,10 +1,13 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { StoredEntry } from '@deepseek-ai/dsh-client-ui-slots'
-import type { ArchiveFilter } from './attention.js'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+
+export type ArchiveFilter = 'default' | 'show' | 'only'
 
 export interface OrdinaryListScope {
-  readonly excludedIds: ReadonlySet<string>
+  readonly excludedIds: ReadonlySet<SessionId>
   readonly archiveFilter: ArchiveFilter
+  readonly viewingArchiveId: SessionId | null
 }
 
 export interface OrdinaryListSource {
@@ -26,11 +29,16 @@ function readSource(entry: StoredEntry | undefined): OrdinaryListSource | undefi
   }
 }
 
-function isScope(value: unknown): value is OrdinaryListScope {
-  if (typeof value !== 'object' || value === null) return false
-  const { excludedIds, archiveFilter } = value as Partial<OrdinaryListScope>
-  return (archiveFilter === 'default' || archiveFilter === 'show' || archiveFilter === 'only')
-    && excludedIds instanceof Set && [...excludedIds].every(id => typeof id === 'string')
+function readScope(value: unknown): OrdinaryListScope | undefined {
+  if (typeof value !== 'object' || value === null) return
+  const { excludedIds, archiveFilter, viewingArchiveId } = value as Partial<OrdinaryListScope>
+  if (archiveFilter !== 'default' && archiveFilter !== 'show' && archiveFilter !== 'only') return
+  if (!(excludedIds instanceof Set) || ![...excludedIds].every(id => typeof id === 'string')) return
+  // Older browsers only publish the filter and exclusions. Keep both even if the optional target is malformed.
+  return {
+    excludedIds, archiveFilter,
+    viewingArchiveId: typeof viewingArchiveId === 'string' && viewingArchiveId.trim() ? viewingArchiveId : null,
+  }
 }
 
 /** Only the winning browser can tell which sessions its ordinary rows exclude. */
@@ -52,7 +60,7 @@ export function createOrdinaryListSource(slots: Pick<Context['slots'], 'entriesO
       const value = resolve()?.getSnapshot()
       if (value !== checked) {
         checked = value
-        snapshot = isScope(value) ? value : undefined
+        snapshot = readScope(value)
       }
       return snapshot
     },

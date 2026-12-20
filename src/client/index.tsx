@@ -8,10 +8,11 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { UseSessions } from '@deepseek-ai/dsh-client-ui-session/client'
-import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { withKnobsLabels } from '@miorin/dsh-plugin-knobs-ui'
-import { listHeadingCount, ordinarySessionIds, sessionVisibility, workspaceVisibility } from './attention.js'
+import { listHeadingCount, ordinarySessions, sessionVisibility, workspaceVisibility } from './attention.js'
 import { connectArchiveFilter } from './archive-filter.js'
 import { createOrdinaryListSource } from './ordinary-list-source.js'
 import { connectDrafts } from './drafts.js'
@@ -267,6 +268,7 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
 }
 
 const skipFallback = () => () => {}
+const noExclusions: ReadonlySet<SessionId> = new Set()
 
 function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useSessionStatus, useWorkspaces, draftSource, ordinaryListSource, archiveFilter }: AttentionProps & {
   mode: Mode
@@ -281,16 +283,16 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
   const drafts = useSyncExternalStore(draftSource.subscribe, draftSource.getSnapshot)
   const ordinaryScope = useSyncExternalStore(ordinaryListSource.subscribe, ordinaryListSource.getSnapshot)
   const panelActive = usePanelInfo((info: PanelInfo) => info.activePanelId !== null)
-  const main = Object.values<SessionSummary>(list.byId).find(session => (session.retainedBy.mainView ?? 0) > 0)?.id
   const filter = useSyncExternalStore(
     ordinaryScope ? skipFallback : archiveFilter.subscribe,
     () => ordinaryScope?.archiveFilter ?? archiveFilter.getSnapshot(),
   )
   const archivedOnly = filter === 'only'
   const ready = list.phase === 'ready' && workspace.phase === 'ready'
-  const ordinaryIds = ordinarySessionIds(list, workspace.archivedSessionIds, filter, main, ordinaryScope?.excludedIds)
+  const scope = ordinaryScope ?? { archiveFilter: filter, excludedIds: noExclusions, viewingArchiveId: null }
+  const { ids: ordinaryIds, current } = ordinarySessions(list, workspace.archivedSessionIds, scope, panelActive)
   const visibility = !archivedOnly && (mode === 'attention' || mode === 'collapsed')
-    ? sessionVisibility(list, statuses, workspace, ordinaryIds, { current: panelActive ? undefined : main, drafts })
+    ? sessionVisibility(list, statuses, workspace, ordinaryIds, { current, drafts })
     : undefined
   const metric = listHeadingCount(mode, ready, filter, ordinaryIds, visibility)
   const count = metric?.value.toLocaleString(locale)

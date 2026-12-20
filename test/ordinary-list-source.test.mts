@@ -54,6 +54,7 @@ test('resolves ordinaryListScope dynamically, validates snapshots, caches identi
   assert.ok(first)
   assert.deepEqual([...first.excludedIds], ['alpha'])
   assert.equal(first.archiveFilter, 'default')
+  assert.equal(first.viewingArchiveId, null)
   assert.equal(source.getSnapshot(), first)
 
   // Malformed snapshots degrade cleanly to undefined without throwing.
@@ -79,4 +80,42 @@ test('resolves ordinaryListScope dynamically, validates snapshots, caches identi
 
   unsubscribe()
   assert.equal(h.listenerCount(), 0)
+})
+
+test('tracks only the winning archive target and preserves ordinary filters across old or invalid fields', () => {
+  const base = { excludedIds: new Set(['watched']), archiveFilter: 'show' }
+  const listeners = new Set<() => void>()
+  let snapshot: unknown = { ...base, viewingArchiveId: 'one' }
+  const browser = {
+    inject: () => ({ ordinaryListScope: {
+      getSnapshot: () => snapshot,
+      subscribe(listener: () => void) {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    } }),
+  }
+  const legacy = { inject: () => ({ ordinaryListScope: { getSnapshot: () => base, subscribe: () => () => {} } }) }
+  const h = slotHarness([browser, legacy])
+  const source = createOrdinaryListSource(h.slots)
+  const updates: (string | null | undefined)[] = []
+  const stop = source.subscribe(() => updates.push(source.getSnapshot()?.viewingArchiveId))
+  assert.deepEqual(source.getSnapshot(), snapshot)
+  for (const viewingArchiveId of ['two', null, '', '  ', 5, ['two'], 'three']) {
+    snapshot = { ...base, viewingArchiveId }
+    for (const listener of listeners) listener()
+    const active = source.getSnapshot()
+    assert.equal(active?.archiveFilter, 'show')
+    assert.equal(active?.excludedIds, base.excludedIds)
+    assert.equal(source.getSnapshot(), active)
+  }
+  h.setEntries([legacy, browser])
+  assert.equal(listeners.size, 0)
+  assert.deepEqual(source.getSnapshot(), { ...base, viewingArchiveId: null })
+  h.setEntries([browser])
+  h.setEntries([])
+  assert.deepEqual(updates, ['two', null, null, null, null, null, 'three', null, 'three', undefined])
+  stop()
+  assert.equal(h.listenerCount(), 0)
+  assert.equal(listeners.size, 0)
 })

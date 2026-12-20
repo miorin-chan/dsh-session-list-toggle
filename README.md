@@ -13,9 +13,14 @@ Clicking the heading changes only the current page.
 - **Needs attention** keeps the current session, pinned sessions, sessions with pending approvals, plan reviews,
   questions, active turns/subagents, unread completions, or unsent drafts (when **Session draft** is enabled);
   idle conversations start collapsed and can be expanded 5 at a time with **Show more idle conversations**.
-- **All** counts sessions matching the archive filter; **Needs attention** counts kept sessions when non-zero;
-  **Collapsed** counts only sessions with activity or drafts; **Search** temporarily shows native results
-  and restores your mode when closed.
+- **All** counts sessions matching the archive filter.
+  **Needs attention** shows a count when it keeps any sessions.
+  **Collapsed** counts only sessions with activity or drafts.
+  **Search** temporarily shows native results and restores your mode when closed.
+- When you open a chat with **View archived chats**, **All** and **Needs attention** keep it
+  in place and count it once, even when archives are hidden.
+  Closing the viewer restores the current filter.
+  A collapsed or hidden list stays closed.
 - To show workspace names below titles in the flat list, enable **Session workspace subtitle** separately.
 - **Collapsed** keeps the heading available. **Hide session list** hides both the heading and the list,
   leaving watched sessions, collapsed-rail icons and sidebar search available.

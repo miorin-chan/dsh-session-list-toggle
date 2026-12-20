@@ -1,5 +1,5 @@
 import type { Context } from '@deepseek-ai/cordis'
-import type { ArchiveFilter } from './attention.js'
+import type { ArchiveFilter } from './ordinary-list-source.js'
 
 // ui-workspace 0.3.0-rc.4, src/client/stores.ts, createWorkspaceViewStore.
 const WORKSPACE_VIEW_KEY = 'dsh.workspace.view.v5'

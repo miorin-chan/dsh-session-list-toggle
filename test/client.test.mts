@@ -20,6 +20,63 @@ test('uses the shell component library and no unseeded runtime packages', () => 
   assert.deepEqual(imports, new Set(['react', 'react-dom', 'react/jsx-runtime', nativeUi]))
 })
 
+test('the built sidebar control reads shared selection without opening a collapsed or hidden list', t => {
+  // Evaluate the slot and its content props only. No DOM, portals or layout effects run in this fixture.
+  const react = {
+    ...require('react'), useLayoutEffect() {}, useRef: current => ({ current }),
+    useSyncExternalStore: (_subscribe, read) => read(),
+  }
+  const client = registration.factory(id => id === 'react' ? react : id === nativeUi ? {} : require(id))
+  const ids = ['main', 'history', 'watched']
+  const list = {
+    phase: 'ready', ids, projectionsBySession: {},
+    byId: Object.fromEntries(ids.map(id => [id, { id, retainedBy: { mainView: Number(id === 'main') } }])),
+  }
+  const workspace = { phase: 'ready', archivedSessionIds: ['history'], pinnedSessionIds: ['watched'] }
+  const snapshot = { archiveFilter: 'default', excludedIds: new Set(['watched']), viewingArchiveId: 'history' }
+  const cleanup = []
+  const fallbackReads = []
+  t.after(() => {
+    for (const dispose of cleanup.reverse()) dispose()
+    delete globalThis.window
+  })
+  function render(mode, hidden = false) {
+    let toggle
+    globalThis.window = { localStorage: { getItem(key) {
+      if (key === 'dsh.session-list-toggle.default-view.v1') return mode
+      if (key === 'dsh.session-list-toggle.hide-list.v1') return String(hidden)
+      fallbackReads.push(key)
+      return null
+    } } }
+    client.apply({
+      inject() {}, effect(setup) { cleanup.push(setup()) },
+      locale: { register: () => () => {}, getLocale: () => ({ active: 'en' }) },
+      slots: {
+        inject(_slot, setup) { setup() },
+        register({ name }, component) { if (name === 'sidebar.footer.action') toggle = component },
+        entriesOfSlot() {
+          assert.equal(hidden, false)
+          return [{ inject: () => ({ ordinaryListScope: { getSnapshot: () => snapshot, subscribe() {} } }) }]
+        },
+      },
+    })
+    const content = toggle({
+      wide: true, t: key => key, usePanelInfo: select => select({ activePanelId: 'viewer' }),
+      useSessions: select => select(list), useSessionStatus: select => select(new Map()), useWorkspaces: select => select(workspace),
+    })
+    if (hidden) return content
+    const [, heading, filter] = react.Children.toArray(content.type(content.props).props.children)
+    return { mode: heading.props.mode, count: heading.props.count, attention: filter?.props.visibility.attention }
+  }
+  assert.deepEqual(render('all'), { mode: 'all', count: '2', attention: undefined })
+  assert.deepEqual(render('attention'), { mode: 'attention', count: '1', attention: ['history'] })
+  assert.deepEqual(render('collapsed'), { mode: 'collapsed', count: undefined, attention: undefined })
+  const hidden = render('attention', true)
+  assert.equal(hidden.type, 'style')
+  assert.match(hidden.props.children, /data-sidebar-list-area/)
+  assert.deepEqual(fallbackReads, [])
+})
+
 test('registers only sidebar controls and settings and releases them on unload', t => {
   assert.equal(registration.id, '@miorin/dsh-session-list-toggle')
   assert.deepEqual(plugin.inject, ['slots', 'locale'])

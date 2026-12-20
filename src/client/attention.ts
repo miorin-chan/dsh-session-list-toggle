@@ -1,38 +1,63 @@
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { IdlePages } from './idle-page.js'
+import type { ArchiveFilter, OrdinaryListScope } from './ordinary-list-source.js'
 import type { Mode } from './preferences.js'
 
-export type ArchiveFilter = 'default' | 'show' | 'only'
+// Match @deepseek-ai/dsh-client-ui-workspace 0.3.0-rc.4, src/client/tree.ts, currentRowSessionId and sessionVisible.
+function hasOwnRow(session: SessionSummary) {
+  return session.origin !== 'subagent' && session.origin !== 'side'
+}
 
-/** Catalog membership of the ordinary browser before grouping, paging or attention filtering. */
-export function ordinarySessionIds(
+function mainRowId(list: SessionListState): SessionId | undefined {
+  let row = Object.values<SessionSummary>(list.byId).find(session => (session.retainedBy.mainView ?? 0) > 0)
+  const seen = new Set<SessionId>()
+  while (row && !hasOwnRow(row)) {
+    if (row.parentId === undefined || seen.has(row.id)) return
+    seen.add(row.id)
+    row = list.byId[row.parentId]
+  }
+  return row?.id
+}
+
+/** Derive catalog membership and the single selected row before grouping, paging or attention filtering. */
+export function ordinarySessions(
   list: SessionListState,
   archivedIds: WorkspaceSnapshot['archivedSessionIds'],
-  filter: ArchiveFilter,
-  main: SessionSummary['id'] | undefined,
-  excluded?: ReadonlySet<string>,
+  { archiveFilter, excludedIds, viewingArchiveId }: OrdinaryListScope,
+  panelActive = false,
 ) {
+  const main = mainRowId(list)
   const archived = new Set(archivedIds)
-  return list.ids.filter(id => {
+  const ids: SessionId[] = []
+  let selectedMain: SessionId | undefined
+  let selectedArchive: SessionId | undefined
+  for (const id of list.ids) {
     const session = list.byId[id]
-    return session !== undefined && session.origin !== 'subagent' && (!session.blank || id === main)
-      && !excluded?.has(id) && (filter === 'show' || archived.has(id) === (filter === 'only'))
-  })
+    if (session?.id !== id || !hasOwnRow(session) || excludedIds.has(id) || (session.blank && id !== main)) continue
+    const isArchived = archived.has(id)
+    // Viewing an archive replaces selection only. The underlying main row still owns the New Session exception.
+    if (isArchived && !session.blank && id === viewingArchiveId) selectedArchive = id
+    else if (archiveFilter !== 'show' && isArchived !== (archiveFilter === 'only')) continue
+    if (!panelActive && id === main) selectedMain = id
+    ids.push(id)
+  }
+  return { ids, current: selectedArchive ?? selectedMain }
 }
 
 export function sessionVisibility(
   list: SessionListState,
   statuses: SessionStatusSnapshot,
   { archivedSessionIds, pinnedSessionIds }: Pick<WorkspaceSnapshot, 'archivedSessionIds' | 'pinnedSessionIds'>,
-  ids: readonly SessionSummary['id'][],
-  { current, drafts }: { current?: SessionSummary['id']; drafts?: ReadonlySet<string> } = {},
+  ids: readonly SessionId[],
+  { current, drafts }: { current?: SessionId; drafts?: ReadonlySet<string> } = {},
 ) {
   const archived = new Set(archivedSessionIds)
   const pinned = new Set(pinnedSessionIds)
-  const attention: SessionSummary['id'][] = []
-  const idle: SessionSummary['id'][] = []
+  const attention: SessionId[] = []
+  const idle: SessionId[] = []
   let followUp = 0
   for (const id of ids) {
     const session = list.byId[id]
@@ -58,7 +83,7 @@ export function listHeadingCount(
   mode: Mode,
   ready: boolean,
   filter: ArchiveFilter,
-  ids: readonly SessionSummary['id'][],
+  ids: readonly SessionId[],
   visibility: ReturnType<typeof sessionVisibility> | undefined,
 ) {
   if (!ready) return undefined
