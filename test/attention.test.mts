@@ -18,6 +18,35 @@ function catalog(sessions, projectionsBySession = {}) {
   }
 }
 
+test('counts local rows and follows the winning browser grouping without treating them as native Sessions', () => {
+  const list = catalog([mainSession('main'), session('confirmed')])
+  const rows = [
+    { id: 'acp:main', group: 'project', selected: true, activity: false },
+    { id: 'acp:approval', group: 'project', selected: false, activity: true },
+    { id: 'acp:asleep', group: 'project', selected: false, activity: false },
+    { id: 'acp:unsent', group: '', selected: false, activity: true },
+  ]
+  const workspace = { archivedSessionIds: [], pinnedSessionIds: [] }
+  const { ids, current } = ordinarySessions(list, [], { ...scope(), localRows: rows }, true)
+  assert.deepEqual(ids, ['main', 'confirmed'])
+  assert.equal(current, undefined)
+  const visibility = sessionVisibility(list, new Map(), workspace, ids, { current, localRows: rows })
+  assert.deepEqual(visibility, { attention: ['acp:main', 'acp:approval', 'acp:unsent'], idle: ['main', 'confirmed', 'acp:asleep'], followUp: 2 })
+  assert.equal(listHeadingCount('all', true, 'default', ids, visibility, rows.length).value, 6)
+  assert.equal(listHeadingCount('collapsed', true, 'default', ids, visibility, rows.length).value, 2)
+  assert.equal(listHeadingCount('attention', true, 'default', ids, visibility, rows.length).value, 3)
+  assert.equal(listHeadingCount('all', true, 'only', [], visibility, rows.length).value, 0)
+  const groups = workspaceVisibility([{ workspaceId: 'project', sessionIds: [] }], visibility.attention,
+    visibility.idle, new Map([['project', ['acp:asleep']]]), rows)
+  assert.deepEqual(groups.activeSessionsByGroup.get('project'), ['acp:main', 'acp:approval'])
+  assert.deepEqual(groups.activeSessionsByGroup.get(''), ['acp:unsent'])
+  assert.deepEqual(groups.idleGroups.get('project'), new Set(['acp:asleep']))
+  assert.ok(groups.groupedIds.includes('acp:asleep'))
+  const reviewing = { ...scope(), viewingOriginalId: 'confirmed' }
+  assert.equal(ordinarySessions(list, [], reviewing, true).current, 'confirmed')
+  assert.equal(ordinarySessions(list, ['confirmed'], reviewing, true).current, undefined)
+})
+
 test('finds attention rows across the catalog without consulting workspace expansion', () => {
   const list = catalog([
     session('unread', { updatedAt: 10 }),

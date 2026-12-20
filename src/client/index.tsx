@@ -13,7 +13,7 @@ import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controlle
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { withKnobsLabels } from '@miorin/dsh-plugin-knobs-ui'
 import { connectDrafts } from '@miorin/dsh-session-list/drafts'
-import { createOrdinaryListSource } from '@miorin/dsh-session-list/scope'
+import { createOrdinaryListSource, type LocalRowScope } from '@miorin/dsh-session-list/scope'
 import { listHeadingCount, ordinarySessions, sessionVisibility, workspaceVisibility } from './attention.js'
 import { connectArchiveFilter } from './archive-filter.js'
 import { createListPreferences, type Mode } from './preferences.js'
@@ -132,9 +132,10 @@ interface AttentionProps {
   draftSource: ReturnType<typeof connectDrafts>
 }
 
-function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
+function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRows }: {
   list: SessionListState
   workspace: WorkspaceSnapshot
+  localRows?: readonly LocalRowScope[]
   visibility: ReturnType<typeof sessionVisibility>
   t: TranslateNS<typeof NS>
   archivedOnly: boolean
@@ -145,7 +146,7 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly }: {
   const { attention, idle } = visibility
   const idleIds = new Set<string>(idle)
   const { activeSessionsByGroup, idleGroups, keptGroups, groupedIds } = workspaceVisibility(
-    workspace.items, attention, idle, shown,
+    workspace.items, attention, idle, shown, localRows,
   )
   const flatIds = [...attention, ...(shown.get(null) ?? []).filter(id => idleIds.has(id))]
   const activeWorkspaces = workspace.items.filter(item => keptGroups.has(item.workspaceId))
@@ -291,16 +292,17 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
   const ready = list.phase === 'ready' && workspace.phase === 'ready'
   const scope = ordinaryScope ?? { archiveFilter: filter, excludedIds: noExclusions, viewingArchiveId: null }
   const { ids: ordinaryIds, current } = ordinarySessions(list, workspace.archivedSessionIds, scope, panelActive)
+  const localRows = ordinaryScope?.localRows
   const visibility = !archivedOnly && (mode === 'attention' || mode === 'collapsed')
-    ? sessionVisibility(list, statuses, workspace, ordinaryIds, { current, drafts })
+    ? sessionVisibility(list, statuses, workspace, ordinaryIds, { current, drafts, localRows })
     : undefined
-  const metric = listHeadingCount(mode, ready, filter, ordinaryIds, visibility)
+  const metric = listHeadingCount(mode, ready, filter, ordinaryIds, visibility, localRows?.length)
   const count = metric?.value.toLocaleString(locale)
   return <>
     <style>{HEADER_STYLE}</style>
     <ListHeading wide mode={mode} label={t(nextLabel[mode])} current={t(modeLabel[mode])} onCycle={onCycle}
       count={count} countDescription={metric && t(metric.key, { count })} />
-    {mode === 'attention' && !archivedOnly && visibility && <AttentionFilter {...{ list, workspace, visibility, t, archivedOnly }} />}
+    {mode === 'attention' && !archivedOnly && visibility && <AttentionFilter {...{ list, workspace, visibility, t, archivedOnly, localRows }} />}
   </>
 }
 
