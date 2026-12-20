@@ -35,6 +35,6 @@
 **需关注视图**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img
-width="272" alt="「需关注」模式中的当前会话与「显示更多空闲会话」按钮" src="docs/assets/screenshots/main-light.png"> </picture>
+width="221" alt="「需关注」模式中的当前会话与「显示更多空闲会话」按钮" src="docs/assets/screenshots/main-light.png"> </picture>
 
 [项目文档](docs/README.md)

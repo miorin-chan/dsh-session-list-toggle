@@ -45,7 +45,7 @@ The plugin bundles its list helpers.
 **Needs attention view**
 
 <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/main-dark.png"> <img
-width="272" alt="Needs attention view with the current session and a button to reveal more idle sessions"
+width="221" alt="Needs attention view with the current session and a button to reveal more idle sessions"
 src="docs/assets/screenshots/main-light.png"> </picture>
 
 [Project documentation](docs/README.md)
