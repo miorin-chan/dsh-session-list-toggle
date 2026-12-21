@@ -40,16 +40,19 @@ test('the built sidebar control reads shared selection without opening a collaps
     for (const dispose of cleanup.reverse()) dispose()
     delete globalThis.window
   })
-  function render(mode, hidden = false) {
-    let toggle
+  function render(mode, hidden = false, applyView = undefined) {
+    let toggle, view
     globalThis.window = { localStorage: { getItem(key) {
       if (key === 'dsh.session-list-toggle.default-view.v1') return mode
       if (key === 'dsh.session-list-toggle.hide-list.v1') return String(hidden)
       fallbackReads.push(key)
       return null
+    }, setItem(key, value) {
+      assert.equal(key, 'dsh.session-list-toggle.default-view.v1')
+      mode = value
     } } }
     client.apply({
-      inject() {}, effect(setup) { cleanup.push(setup()) },
+      inject() {}, provide(_key, service) { view = service.view }, effect(setup) { cleanup.push(setup()) },
       locale: { register: () => () => {}, getLocale: () => ({ active: 'en' }) },
       slots: {
         inject(_slot, setup) { setup() },
@@ -60,10 +63,15 @@ test('the built sidebar control reads shared selection without opening a collaps
         },
       },
     })
-    const content = toggle({
+    const sidebar = () => toggle({
       wide: true, t: key => key, usePanelInfo: select => select({ activePanelId: 'viewer' }),
       useSessions: select => select(list), useSessionStatus: select => select(new Map()), useWorkspaces: select => select(workspace),
     })
+    if (applyView) {
+      if (!hidden) assert.equal(sidebar().props.mode, mode)
+      view.write(applyView)
+    }
+    const content = sidebar()
     if (hidden) return content
     const [, heading, filter] = react.Children.toArray(content.type(content.props).props.children)
     return { mode: heading.props.mode, count: heading.props.count, attention: filter?.props.visibility.attention }
@@ -71,25 +79,36 @@ test('the built sidebar control reads shared selection without opening a collaps
   assert.deepEqual(render('all'), { mode: 'all', count: '2', attention: undefined })
   assert.deepEqual(render('attention'), { mode: 'attention', count: '1', attention: ['history'] })
   assert.deepEqual(render('collapsed'), { mode: 'collapsed', count: undefined, attention: undefined })
-  const hidden = render('attention', true)
+  assert.equal(render('all', false, 'collapsed').mode, 'collapsed')
+  const hidden = render('attention', true, 'all')
   assert.equal(hidden.type, 'style')
   assert.match(hidden.props.children, /data-sidebar-list-area/)
   assert.deepEqual(fallbackReads, [])
 })
 
-test('registers only sidebar controls and settings and releases them on unload', t => {
+test('the packaged declaration matches all eight client locales and releases the device service on unload', async t => {
   assert.equal(registration.id, '@miorin/dsh-session-list-toggle')
   assert.deepEqual(plugin.inject, ['slots', 'locale'])
+  const declaration = JSON.parse(await readFile(new URL('../atlas/settings.json', import.meta.url), 'utf8'))
+  const key = `atlas:${registration.id}#default-view`
+  const values = ['all', 'collapsed', 'attention']
+  assert.equal(declaration.owner, registration.id)
+  assert.equal(declaration.version, 1)
+  assert.deepEqual(declaration.preferences, [{ id: 'view', scope: 'device', values }])
+  assert.deepEqual(declaration.items.map(item => [item.id, item.control]), [['enabled', 'switch'], ['default-view', 'choice']])
+  const choice = declaration.items[1]
+  assert.deepEqual(choice.options.map(({ id, target }) => [id, target]), values.map(view => [view, { view }]))
 
   const cleanups = []
   const active = new Map()
   const storageListeners = new Set()
   const injectedSlots = []
   const services = []
+  const data = new Map()
   globalThis.window = {
     localStorage: {
-      getItem() { return null },
-      setItem() {},
+      getItem(key) { return data.get(key) ?? null },
+      setItem(key, value) { data.set(key, value) },
     },
     addEventListener(type, listener) {
       if (type === 'storage') storageListeners.add(listener)
@@ -99,12 +118,20 @@ test('registers only sidebar controls and settings and releases them on unload',
     },
   }
   const ctx = {
+    provide(name, service) {
+      assert.equal(name, key)
+      assert.equal(active.has(name), false)
+      active.set(name, service)
+      cleanups.push(() => active.delete(name))
+    },
     inject(deps) { services.push(deps) },
     effect(setup) { cleanups.push(setup()) },
     locale: {
       register(namespace, labels) {
         assert.equal(Object.keys(labels).length, 8)
-        for (const dictionary of Object.values(labels)) {
+        for (const [locale, dictionary] of Object.entries(labels)) {
+          assert.equal(choice.title[locale], dictionary.listDefaultView)
+          assert.deepEqual(choice.options.map(o => o.label[locale]), [dictionary.all, dictionary.collapsed, dictionary.modeAttention])
           assert.ok(dictionary.expandIdle)
           assert.ok(dictionary.collapseIdle)
           assert.ok(dictionary.settingsSection)
@@ -155,9 +182,34 @@ test('registers only sidebar controls and settings and releases them on unload',
     name: 'sidebar.footer.action', id: 'dsh-session-list-toggle', locale: 'dsh-session-list-toggle',
   })
   assert.equal(storageListeners.size, 1)
+  const { view, version } = active.get(key)
+  assert.equal(version, 1)
+  assert.deepEqual(view.read(), { state: 'inherited', value: 'attention' })
+  const events = []
+  view.subscribe(() => events.push(view.read().state))
+  view.write('attention')
+  data.clear()
+  for (const listener of storageListeners) listener({ key: null })
+  assert.deepEqual(events, ['explicit', 'inherited'])
+  view.write('collapsed')
+  const storage = window.localStorage
+  Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw Error('Storage denied') } })
+  assert.equal(view.read().state, 'unavailable')
+  assert.throws(() => view.write('all'), /unavailable/)
+  Object.defineProperty(window, 'localStorage', { value: storage })
   dispose()
   assert.equal(active.size, 0)
   assert.equal(storageListeners.size, 0)
+  assert.deepEqual(view.read(), { state: 'unavailable', reason: 'inactive' })
+  assert.throws(() => view.write('all'), /Inactive/)
+  assert.throws(() => view.subscribe(() => {}), /Inactive/)
+  plugin.apply(ctx)
+  const replacement = active.get(key).view
+  assert.notEqual(replacement, view)
+  assert.deepEqual(replacement.read(), { state: 'explicit', value: 'collapsed' })
+  replacement.write('all')
+  assert.deepEqual(events, ['explicit', 'inherited', 'explicit'])
+  assert.equal(storageListeners.size, 1)
 })
 
 test('uses lightweight row-level empty state aligned to the 34px content rail with subtle hover fill', async () => {

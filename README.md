@@ -7,8 +7,10 @@ through **All → Collapsed → Needs attention**.
 
 Choose **Default session list view** under **Settings → General**, or **Default view** on the plugin page.
 The choice is saved on this device and applies when you next open or reload the page.
-It starts at **Needs attention**.
-Clicking the heading changes only the current page.
+It starts at **Needs attention**. Clicking the heading changes only the current page.
+When you apply a default through a standalone Atlas Profile that supports device preferences,
+this page switches to the saved view immediately.
+Other open pages keep their current view.
 
 - **Needs attention** keeps the current session, pinned sessions, sessions with pending approvals, plan reviews,
   questions, active turns/subagents, unread completions, or unsent drafts (when **Session draft** is enabled).

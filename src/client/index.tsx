@@ -309,14 +309,12 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
 export const inject = ['slots', 'locale']
 
 export function apply(ctx: Context): void {
-  const storage = typeof window === 'undefined' ? undefined : (() => {
-    try {
-      return window.localStorage
-    } catch {
-      return undefined
-    }
-  })()
-  const preferences = createListPreferences(storage)
+  const preferences = createListPreferences({
+    getItem: key => window.localStorage.getItem(key),
+    setItem: (key, value) => window.localStorage.setItem(key, value),
+  })
+  ctx.effect(() => preferences.dispose)
+  ctx.provide(`atlas:${PACKAGE_NAME}#default-view`, { version: 1, view: preferences.view })
   const draftSource = connectDrafts(ctx)
   const ordinaryListSource = createOrdinaryListSource(ctx.slots)
   const archiveFilter = connectArchiveFilter(ctx)

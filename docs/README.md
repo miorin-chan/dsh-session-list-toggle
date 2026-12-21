@@ -74,7 +74,20 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 [视图偏好](../src/client/preferences.ts)通过共享外部存储与 `storage` 事件在插件详情页（`plugins.bundle.config`、
 `@miorin/dsh-plugin-knobs-ui`）与 DSH 通用设置（`settings.general.item`）之间实时同步。
 `dsh.session-list-toggle.default-view.v1` 保存 `all`、`collapsed` 或 `attention`，缺失或无效时使用 `attention`。
-客户端启动时读取一次作为当前视图。之后保存默认值或收到其他窗口的更改只更新设置，点击标题仅改变当前视图。
+客户端启动时读取一次作为当前视图。
+在插件详情、通用设置中保存默认值或收到其他窗口的更改只更新设置，点击标题仅改变当前视图。
+
+[Atlas 静态声明](../atlas/settings.json)将插件开关 `enabled` 和设备偏好 `default-view` 分开。
+客户端运行时以 `atlas:@miorin/dsh-session-list-toggle#default-view` 提供 `version: 1` 服务。
+`view.read()` 每次重读当前设备，区分显式值 `explicit`、缺省 `inherited`（`attention`）和不可用 `unavailable`。
+无效值或读取受限时，设置界面的显示回退不作为写入依据。
+
+`view.write(value)` 先确认存储可读。已有同值的显式选择时省略写入，缺省值也需显式保存。
+只有读回一致的显式值，才更新默认值并立即切换本页。
+失败时抛出错误，调用方需重新核对。`view.subscribe(notify)` 返回取消订阅函数。
+默认值或保存来源变化时通知，包含撤销显式的「需关注」。
+临时切换和隐藏操作不触发该通知。停用插件会清除订阅，旧接口读取返回 `unavailable`，拒绝写入与新订阅。
+
 `dsh.session-list-toggle.hide-list.v1` 保存「隐藏会话列表」开关，默认 `false`。
 共享包的 `preferences` 让场景设置沿用同一键和值格式。
 它也提供常驻区与普通列表的三态切换顺序，各区分别保存默认视图。
@@ -107,4 +120,5 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 筛选测试覆盖归档目标切换、退出、解除归档、常驻排除和三种归档筛选下的计数。
 快照测试覆盖新旧提供方交接和订阅清理。
 客户端测试用模拟的插槽和状态读取构建产物的标题与筛选参数，检查「收起」和「隐藏会话列表」保持生效。
+设备偏好测试核对八种语言的声明、同值撤销通知、本页切换、跨窗口同步、读写失败和停用重挂。
 以上均为代码测试，不涉及真实页面、会话或持久化偏好。

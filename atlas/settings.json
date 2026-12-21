@@ -1,6 +1,9 @@
 {
   "version": 1,
   "owner": "@miorin/dsh-session-list-toggle",
+  "preferences": [
+    { "id": "view", "scope": "device", "values": ["all", "collapsed", "attention"] }
+  ],
   "items": [
     {
       "id": "enabled",
@@ -43,6 +46,64 @@
             "zh": "关闭"
           },
           "target": { "enabled": false }
+        }
+      ]
+    },
+    {
+      "id": "default-view",
+      "control": "choice",
+      "title": {
+        "de": "Standardansicht der Sitzungsliste",
+        "en": "Default session list view",
+        "es": "Vista predeterminada de la lista de sesiones",
+        "fr": "Vue par défaut de la liste des sessions",
+        "ja": "セッション一覧の既定の表示",
+        "pt": "Visualização padrão da lista de sessões",
+        "ru": "Вид списка сеансов по умолчанию",
+        "zh": "会话列表默认视图"
+      },
+      "options": [
+        {
+          "id": "all",
+          "label": {
+            "de": "Alle",
+            "en": "All",
+            "es": "Todas",
+            "fr": "Toutes",
+            "ja": "すべて",
+            "pt": "Todas",
+            "ru": "Все",
+            "zh": "全部"
+          },
+          "target": { "view": "all" }
+        },
+        {
+          "id": "collapsed",
+          "label": {
+            "de": "Eingeklappt",
+            "en": "Collapsed",
+            "es": "Contraída",
+            "fr": "Repliée",
+            "ja": "折りたたみ",
+            "pt": "Recolhida",
+            "ru": "Свёрнут",
+            "zh": "收起"
+          },
+          "target": { "view": "collapsed" }
+        },
+        {
+          "id": "attention",
+          "label": {
+            "de": "Handlungsbedarf",
+            "en": "Needs attention",
+            "es": "Requieren atención",
+            "fr": "À suivre",
+            "ja": "要確認",
+            "pt": "Exigem atenção",
+            "ru": "Требуют внимания",
+            "zh": "需关注"
+          },
+          "target": { "view": "attention" }
         }
       ]
     }
