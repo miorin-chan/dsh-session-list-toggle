@@ -1,3 +1,5 @@
+// List-mode chevron geometry and toggle styling adapted from DeepSeek Harness 0.2.2-rc.5.
+// Copyright (c) 2026 DeepSeek. MIT License, see ../../THIRD-PARTY-NOTICES.md.
 import { useState, useSyncExternalStore } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
