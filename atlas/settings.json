@@ -66,6 +66,16 @@
         "ru": "Вид списка сеансов по умолчанию",
         "zh": "会话列表默认视图"
       },
+      "description": {
+        "de": "Die Ansicht wechselt beim Anwenden sofort und gilt beim nächsten Öffnen auf diesem Gerät.",
+        "en": "Apply to switch this page now and use this view next time on this device.",
+        "es": "Al aplicar, la vista cambiará en esta página y se usará al volver a abrirla en este dispositivo.",
+        "fr": "Appliquez cette vue à la page actuelle et aux prochaines ouvertures sur cet appareil.",
+        "ja": "適用するとこのページの表示がすぐに切り替わり、次回この端末で開くときも同じ表示になります。",
+        "pt": "Ao aplicar, a visualização muda nesta página e será usada na próxima abertura neste dispositivo.",
+        "ru": "После применения вид сразу изменится на этой странице и сохранится для следующих запусков на этом устройстве.",
+        "zh": "应用后，本页会立即切换视图。下次在这台设备上打开时也会使用该视图。"
+      },
       "options": [
         {
           "id": "all",
@@ -115,6 +125,7 @@
       "id": "hide-list",
       "control": "choice",
       "group": "@miorin/dsh-atlas-profile#find",
+      "keywords": { "zh": ["普通列表", "常规列表"] },
       "title": {
         "de": "Sitzungsliste ausblenden",
         "en": "Hide session list",
