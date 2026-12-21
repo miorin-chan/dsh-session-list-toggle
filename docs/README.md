@@ -77,8 +77,9 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 客户端启动时读取一次作为当前视图。
 在插件详情、通用设置中保存默认值或收到其他窗口的更改只更新设置，点击标题仅改变当前视图。
 
-[Atlas 静态声明](../atlas/settings.json)将插件开关 `enabled` 和设备偏好 `default-view` 分开。
-客户端运行时以 `atlas:@miorin/dsh-session-list-toggle#default-view` 提供 `version: 1` 服务。
+[Atlas 静态声明](../atlas/settings.json)将插件开关 `enabled`、默认视图 `default-view` 和隐藏列表 `hide-list` 分开。
+客户端运行时分别以 `atlas:@miorin/dsh-session-list-toggle#default-view`（`view`）和
+`atlas:@miorin/dsh-session-list-toggle#hide-list`（`hidden`）提供 `version: 1` 服务。
 `view.read()` 每次重读当前设备，区分显式值 `explicit`、缺省 `inherited`（`attention`）和不可用 `unavailable`。
 无效值或读取受限时，设置界面的显示回退不作为写入依据。
 

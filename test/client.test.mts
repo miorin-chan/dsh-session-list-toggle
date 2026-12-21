@@ -52,7 +52,7 @@ test('the built sidebar control reads shared selection without opening a collaps
       mode = value
     } } }
     client.apply({
-      inject() {}, provide(_key, service) { view = service.view }, effect(setup) { cleanup.push(setup()) },
+      inject() {}, provide(name, service) { if (name.endsWith('#default-view')) view = service.view }, effect(setup) { cleanup.push(setup()) },
       locale: { register: () => () => {}, getLocale: () => ({ active: 'en' }) },
       slots: {
         inject(_slot, setup) { setup() },
@@ -91,13 +91,21 @@ test('the packaged declaration matches all eight client locales and releases the
   assert.deepEqual(plugin.inject, ['slots', 'locale'])
   const declaration = JSON.parse(await readFile(new URL('../atlas/settings.json', import.meta.url), 'utf8'))
   const key = `atlas:${registration.id}#default-view`
+  const hideKey = `atlas:${registration.id}#hide-list`
   const values = ['all', 'collapsed', 'attention']
   assert.equal(declaration.owner, registration.id)
   assert.equal(declaration.version, 1)
-  assert.deepEqual(declaration.preferences, [{ id: 'view', scope: 'device', values }])
-  assert.deepEqual(declaration.items.map(item => [item.id, item.control]), [['enabled', 'switch'], ['default-view', 'choice']])
+  assert.deepEqual(declaration.preferences, [
+    { id: 'view', scope: 'device', values },
+    { id: 'hidden', scope: 'device', values: [false, true] },
+  ])
+  assert.deepEqual(declaration.items.map(item => [item.id, item.control]), [
+    ['enabled', 'switch'], ['default-view', 'choice'], ['hide-list', 'choice'],
+  ])
   const choice = declaration.items[1]
+  const hideChoice = declaration.items[2]
   assert.deepEqual(choice.options.map(({ id, target }) => [id, target]), values.map(view => [view, { view }]))
+  assert.deepEqual(hideChoice.options.map(({ id, target }) => [id, target]), [['off', { hidden: false }], ['on', { hidden: true }]])
 
   const cleanups = []
   const active = new Map()
@@ -119,7 +127,7 @@ test('the packaged declaration matches all eight client locales and releases the
   }
   const ctx = {
     provide(name, service) {
-      assert.equal(name, key)
+      assert.ok(name === key || name === hideKey, name)
       assert.equal(active.has(name), false)
       active.set(name, service)
       cleanups.push(() => active.delete(name))
@@ -132,6 +140,8 @@ test('the packaged declaration matches all eight client locales and releases the
         for (const [locale, dictionary] of Object.entries(labels)) {
           assert.equal(choice.title[locale], dictionary.listDefaultView)
           assert.deepEqual(choice.options.map(o => o.label[locale]), [dictionary.all, dictionary.collapsed, dictionary.modeAttention])
+          assert.equal(hideChoice.title[locale], dictionary.hideList)
+          assert.equal(hideChoice.description[locale], dictionary.hideListHint)
           assert.ok(dictionary.expandIdle)
           assert.ok(dictionary.collapseIdle)
           assert.ok(dictionary.settingsSection)
@@ -183,7 +193,13 @@ test('the packaged declaration matches all eight client locales and releases the
   })
   assert.equal(storageListeners.size, 1)
   const { view, version } = active.get(key)
+  const { hidden, version: hideVersion } = active.get(hideKey)
   assert.equal(version, 1)
+  assert.equal(hideVersion, 1)
+  assert.deepEqual(hidden.read(), { state: 'inherited', value: false })
+  hidden.write(true)
+  assert.deepEqual(hidden.read(), { state: 'explicit', value: true })
+  assert.equal(data.get('dsh.session-list-toggle.hide-list.v1'), 'true')
   assert.deepEqual(view.read(), { state: 'inherited', value: 'attention' })
   const events = []
   view.subscribe(() => events.push(view.read().state))

@@ -315,6 +315,7 @@ export function apply(ctx: Context): void {
   })
   ctx.effect(() => preferences.dispose)
   ctx.provide(`atlas:${PACKAGE_NAME}#default-view`, { version: 1, view: preferences.view })
+  ctx.provide(`atlas:${PACKAGE_NAME}#hide-list`, { version: 1, hidden: preferences.hidden })
   const draftSource = connectDrafts(ctx)
   const ordinaryListSource = createOrdinaryListSource(ctx.slots)
   const archiveFilter = connectArchiveFilter(ctx)

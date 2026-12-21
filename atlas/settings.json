@@ -2,12 +2,15 @@
   "version": 1,
   "owner": "@miorin/dsh-session-list-toggle",
   "preferences": [
-    { "id": "view", "scope": "device", "values": ["all", "collapsed", "attention"] }
+    { "id": "view", "scope": "device", "values": ["all", "collapsed", "attention"] },
+    { "id": "hidden", "scope": "device", "values": [false, true] }
   ],
   "items": [
     {
       "id": "enabled",
       "control": "switch",
+      "group": "@miorin/dsh-atlas-profile#find",
+      "keywords": { "zh": ["普通列表", "常规列表"] },
       "title": {
         "de": "Drei Ansichten für die Seitenleistenliste",
         "en": "Three sidebar list modes",
@@ -52,6 +55,7 @@
     {
       "id": "default-view",
       "control": "choice",
+      "group": "@miorin/dsh-atlas-profile#find",
       "title": {
         "de": "Standardansicht der Sitzungsliste",
         "en": "Default session list view",
@@ -104,6 +108,61 @@
             "zh": "需关注"
           },
           "target": { "view": "attention" }
+        }
+      ]
+    },
+    {
+      "id": "hide-list",
+      "control": "choice",
+      "group": "@miorin/dsh-atlas-profile#find",
+      "title": {
+        "de": "Sitzungsliste ausblenden",
+        "en": "Hide session list",
+        "es": "Ocultar lista de sesiones",
+        "fr": "Masquer la liste des sessions",
+        "ja": "セッション一覧を非表示",
+        "pt": "Ocultar lista de sessões",
+        "ru": "Скрыть список сеансов",
+        "zh": "隐藏会话列表"
+      },
+      "description": {
+        "de": "Blendet die Arbeitsbereichs- und Sitzungsliste in der ausgeklappten Seitenleiste aus. Überwachte Sitzungen, Symbole der eingeklappten Leiste und die Suche bleiben verfügbar.",
+        "en": "Hide the workspace and session list in the expanded sidebar. Watched sessions, collapsed-rail actions, and sidebar search remain available.",
+        "es": "Oculta la lista de espacios de trabajo y sesiones en la barra lateral expandida. Las sesiones vigiladas, los iconos de la barra contraída y la búsqueda siguen disponibles.",
+        "fr": "Masque la liste des espaces de travail et des sessions dans la barre latérale déployée. Les sessions suivies, les icônes de la barre repliée et la recherche restent disponibles.",
+        "ja": "展開したサイドバーのワークスペースとセッション一覧を非表示にします。常駐セッション、折りたたみ時のアイコン、検索ショートカットは引き続き利用できます。",
+        "pt": "Oculta a lista de espaços de trabalho e sessões na barra lateral expandida. As sessões acompanhadas, os ícones da barra recolhida e a pesquisa continuam disponíveis.",
+        "ru": "Скрывает список рабочих областей и сеансов в развёрнутой боковой панели. Отслеживаемые сеансы, значки свёрнутой панели и поиск остаются доступны.",
+        "zh": "隐藏左侧栏的「工作区」或「会话」标题和列表。常驻会话、收起态图标与快捷键搜索仍可使用。"
+      },
+      "options": [
+        {
+          "id": "off",
+          "label": {
+            "de": "Aus",
+            "en": "Off",
+            "es": "Desactivado",
+            "fr": "Désactivé",
+            "ja": "オフ",
+            "pt": "Desativado",
+            "ru": "Выкл.",
+            "zh": "关闭"
+          },
+          "target": { "hidden": false }
+        },
+        {
+          "id": "on",
+          "label": {
+            "de": "Ein",
+            "en": "On",
+            "es": "Activado",
+            "fr": "Activé",
+            "ja": "オン",
+            "pt": "Ativado",
+            "ru": "Вкл.",
+            "zh": "开启"
+          },
+          "target": { "hidden": true }
         }
       ]
     }

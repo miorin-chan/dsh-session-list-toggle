@@ -221,3 +221,41 @@ test('failed, ignored, and unreadable writes never switch the page or notify suc
     assert.equal(page.currentView(), 'all')
   }
 })
+
+test('Atlas hide-list validates booleans, distinguishes inherited from explicit false, and updates immediately', () => {
+  const storage = memoryStorage()
+  const page = createListPreferences(storage)
+  const events: unknown[] = []
+  page.hidden.subscribe(() => events.push(page.hidden.read()))
+  assert.deepEqual(page.hidden.read(), { state: 'inherited', value: false })
+  assert.equal(page.isHidden(), false)
+
+  // Explicit false transitions inherited → explicit and notifies Atlas subscribers.
+  page.hidden.write(false)
+  assert.deepEqual(page.hidden.read(), { state: 'explicit', value: false })
+  assert.equal(storage.getItem(HIDE_LIST_STORAGE_KEY), 'false')
+  // Same-origin removal transitions explicit false → inherited false.
+  storage.data.delete(HIDE_LIST_STORAGE_KEY)
+  page.sync(HIDE_LIST_STORAGE_KEY)
+  assert.deepEqual(page.hidden.read(), { state: 'inherited', value: false })
+  // Explicit true hides immediately on this page without touching defaultView.
+  page.hidden.write(true)
+  assert.equal(page.isHidden(), true)
+  assert.equal(storage.getItem(DEFAULT_VIEW_STORAGE_KEY), null)
+  assert.deepEqual(events, [
+    { state: 'explicit', value: false },
+    { state: 'inherited', value: false },
+    { state: 'explicit', value: true },
+  ])
+
+  for (const invalid of ['true', 'false', 1, 0, null, undefined]) {
+    assert.throws(() => page.hidden.write(invalid as unknown as boolean), /Invalid/)
+  }
+  storage.data.set(HIDE_LIST_STORAGE_KEY, 'yes')
+  assert.deepEqual(page.hidden.read(), { state: 'unavailable', reason: 'invalid' })
+  assert.throws(() => page.hidden.write(true), /unavailable/)
+  page.dispose()
+  assert.deepEqual(page.hidden.read(), { state: 'unavailable', reason: 'inactive' })
+  assert.throws(() => page.hidden.write(false), /Inactive/)
+  assert.throws(() => page.hidden.subscribe(() => {}), /Inactive/)
+})
