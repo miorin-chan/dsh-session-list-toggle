@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 — 2026-12-22
 
 - Offer **Show full session list** below the empty note when no grouped session needs attention.
 - Noted on the detail page that these settings are saved only in the current browser or desktop app.
+- Include ACP conversations and viewed archives in sidebar modes, expose device preferences to Atlas Profile,
+  and align localized copy.
 
 ## 0.1.4 — 2026-12-19
 
