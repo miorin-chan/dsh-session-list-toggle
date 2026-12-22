@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Offer **Show full session list** below the empty note when no grouped session needs attention.
+- Noted on the detail page that these settings are saved only in the current browser or desktop app.
 
 ## 0.1.4 — 2026-12-19
 

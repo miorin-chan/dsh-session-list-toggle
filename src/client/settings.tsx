@@ -118,6 +118,7 @@ export function PluginDetailSettings({ view, preferences, t }: SettingsProps & {
     <KnobsPanel
       scope={PACKAGE_NAME}
       heading={t('settingsSection')}
+      note={t('localOnly')}
       styles={VIEW_STYLE}
       data-dsh-session-list-toggle-settings=""
     >
