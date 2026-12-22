@@ -36,7 +36,8 @@
     "src",
     "scripts",
     "tsconfig.json",
-    "tsconfig.tools.json"
+    "tsconfig.tools.json",
+    "docs/assets/screenshots/main-en-light.png"
   ],
   "engines": {
     "dsh": ">=0.3.0-alpha.1 <0.3.1-0"

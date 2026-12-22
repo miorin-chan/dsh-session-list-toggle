@@ -1,21 +1,23 @@
-import { click, completeSession, moveAway, newSession, q as query, renameSession, sessionRow, type Pilot } from '@miorin/dsh-plugin-shots'
+import { click, completeSession, fixtureText, moveAway, newSessionButton, q as query, renameSession, sessionRow, type Pilot } from '@miorin/dsh-plugin-shots'
 
-const idleTitle = '整理截图说明'
-const idle = sessionRow(idleTitle)
 const toggle = '[data-dsh-session-list-toggle]'
 const button = query(toggle)
 const list = query('[data-sidebar-list-area]')
 const finder = `(${button})?.closest('[data-sidebar-workspace-header]')?.parentElement ?? null`
 
 export default {
+  locales: ['zh', 'en'],
   scenes: [{
     id: 'main',
-    async capture(page) {
+    async capture(page, { locale, pick }) {
+      const idleTitle = pick('整理截图说明', 'Tidy screenshot captions')
+      const idle = sessionRow(idleTitle)
+      const blank = sessionRow(fixtureText(locale).newSession)
       await page.waitFor(`(${button})?.dataset.mode === 'attention'`)
-      await completeSession(page)
-      await renameSession(page, idleTitle)
-      await click(page, newSession)
-      await page.waitFor(`(${sessionRow('新会话')})?.getAttribute('aria-selected') === 'true'`)
+      await completeSession(page, undefined, locale)
+      await renameSession(page, idleTitle, locale)
+      await click(page, newSessionButton(locale))
+      await page.waitFor(`(${blank})?.getAttribute('aria-selected') === 'true'`)
       // Exercise the complete disclosure cycle, including actual hiding of the list.
       await click(page, button)
       const all = await page.waitFor(`(() => {
@@ -34,7 +36,7 @@ export default {
       await moveAway(page)
       const attention = await page.waitFor(`(() => {
         const button = ${button}
-        const current = ${sessionRow('新会话')}
+        const current = ${blank}
         const reveal = (${list})?.querySelector('[data-dsh-workspace-idle-toggle]')
         if (button?.dataset.mode !== 'attention' || (${idle}) || !current || !reveal?.getClientRects().length) return false
         return { mode: button.dataset.mode, description: button.getAttribute('aria-description'),
