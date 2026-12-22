@@ -15,6 +15,7 @@ Other open pages keep their current view.
 - **Needs attention** keeps the current session, pinned sessions, sessions with pending approvals, plan reviews,
   questions, active turns/subagents, unread completions, or unsent drafts (when **Session draft** is enabled).
   Idle conversations start collapsed and can be expanded 5 at a time with **Show more idle conversations**.
+  When sessions are grouped by workspace and none qualify, **Show full session list** switches to **All**.
 - **All** counts sessions matching the archive filter.
   **Needs attention** shows a count when it keeps any sessions.
   **Collapsed** counts only sessions with activity or drafts.

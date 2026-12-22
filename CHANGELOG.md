@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Offer **Show full session list** below the empty note when no grouped session needs attention.
+
 ## 0.1.4 — 2026-12-19
 
 - Add a setting to choose the default session list view.

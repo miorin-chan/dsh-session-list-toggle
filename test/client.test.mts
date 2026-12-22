@@ -86,6 +86,75 @@ test('the built sidebar control reads shared selection without opening a collaps
   assert.deepEqual(fallbackReads, [])
 })
 
+test('the empty attention view offers every idle session again and hands keyboard focus to the heading', t => {
+  // Render the filter and its controls once. Portals and layout effects stay inert.
+  const end = {}
+  const react = {
+    ...require('react'), useLayoutEffect() {}, useEffect() {}, useRef: current => ({ current }),
+    useSyncExternalStore: (_subscribe, read) => read(),
+    useState: initial => [initial === null ? { list: {}, end, scopes: [] }
+      : typeof initial === 'function' ? initial() : initial, () => {}],
+  }
+  const client = registration.factory(id => id === 'react' ? react : id === nativeUi ? {}
+    : id === 'react-dom' ? { createPortal: (children, container) => ({ children, container }) } : require(id))
+  const cleanup = []
+  t.after(() => {
+    for (const dispose of cleanup.reverse()) dispose()
+    delete globalThis.window
+    delete globalThis.document
+    delete globalThis.CSS
+  })
+  const focused = []
+  globalThis.window = { localStorage: { getItem: () => null, setItem() { assert.fail('A temporary switch must not be saved') } } }
+  globalThis.CSS = { escape: value => value }
+  globalThis.document = { querySelector: selector => selector.endsWith('[data-dsh-session-list-toggle]')
+    ? { focus: () => focused.push(selector) } : null }
+  let toggle
+  client.apply({
+    inject() {}, provide() {}, effect(setup) { cleanup.push(setup()) },
+    locale: { register: () => () => {}, getLocale: () => ({ active: 'en' }) },
+    slots: {
+      inject(_slot, setup) { setup() },
+      register({ name }, component) { if (name === 'sidebar.footer.action') toggle = component },
+      entriesOfSlot: () => [],
+    },
+  })
+  function render(ids) {
+    const list = { phase: 'ready', ids, projectionsBySession: {}, byId: Object.fromEntries(ids.map(id => [id, { id }])) }
+    const workspace = { phase: 'ready', archivedSessionIds: [], pinnedSessionIds: [],
+      items: [{ workspaceId: 'w', path: '/w', title: 'w', sessionIds: ids }] }
+    const content = toggle({
+      wide: true, t: key => key, usePanelInfo: select => select({ activePanelId: 'plugins' }),
+      useSessions: select => select(list), useSessionStatus: select => select(new Map()), useWorkspaces: select => select(workspace),
+    })
+    const [, heading, filter] = react.Children.toArray(content.type(content.props).props.children)
+    if (filter === undefined) return { mode: heading.props.mode }
+    const [style, controls] = filter.type(filter.props).props.children
+    const [portal] = controls.type(controls.props).props.children
+    assert.equal(portal.container, end)
+    const [status, button] = portal.children.props.children
+    return { mode: heading.props.mode, css: style.props.children, status, button }
+  }
+
+  // Without idle sessions, the note stands alone.
+  assert.equal(render([]).button, false)
+
+  const { mode, css, status, button } = render(['idle'])
+  assert.equal(mode, 'attention')
+  assert.equal(status.props.children, 'empty')
+  assert.equal(button.props.children, 'show')
+  // Only the grouped layout needs it. The flat layout already ends with “Show more idle conversations”.
+  const [, scope] = css.match(/([^,{}]*)> \[data-dsh-workspace-list-end\] > \[data-dsh-workspace-show-all\]\s*\{\s*display:\s*block;/)
+  assert.match(scope, /:has\(\[data-row-key\^="workspace:"\]/)
+  assert.doesNotMatch(scope, /:not\(:has\(\[data-row-key\^="workspace:"\]/)
+
+  button.props.onClick({ detail: 1 })
+  assert.deepEqual(focused, [])
+  assert.equal(render(['idle']).mode, 'all')
+  button.props.onClick({ detail: 0 })
+  assert.equal(focused.length, 1)
+})
+
 test('the packaged declaration matches all eight client locales and releases the device service on unload', async t => {
   assert.equal(registration.id, '@miorin/dsh-session-list-toggle')
   assert.deepEqual(plugin.inject, ['slots', 'locale'])

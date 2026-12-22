@@ -23,7 +23,7 @@ import { IdleControls } from './idle-control.js'
 import { updateIdlePages } from './idle-page.js'
 import type { IdlePages } from './idle-page.js'
 import { useListMotion } from './list-motion.js'
-import { ATTENTION_LIST, BROWSING_LIST, HEADER_STYLE, HIDDEN_LIST_STYLE, LIST, ListHeading, SCROLLPORT } from './header.js'
+import { ATTENTION_LIST, BROWSING_LIST, HEADER_STYLE, HEADING_BUTTON, HIDDEN_LIST_STYLE, LIST, ListHeading, SCROLLPORT } from './header.js'
 import { GeneralSettings, PACKAGE_NAME, PluginDetailSettings } from './settings.js'
 
 const NS = 'dsh-session-list-toggle'
@@ -121,6 +121,7 @@ const LIST_END = '[data-dsh-workspace-list-end]'
 const IDLE_BUTTON = '[data-dsh-workspace-idle-toggle]'
 const IDLE_GROUP = '[data-dsh-workspace-idle-group]'
 const ATTENTION_EMPTY = '[data-dsh-workspace-attention-empty]'
+const SHOW_ALL = '[data-dsh-workspace-show-all]'
 
 const nextLabel = { all: 'hide', collapsed: 'attention', attention: 'show' } as const
 const modeLabel = { all: 'modeAll', collapsed: 'modeCollapsed', attention: 'modeAttention' } as const
@@ -134,13 +135,14 @@ interface AttentionProps {
   draftSource: ReturnType<typeof connectDrafts>
 }
 
-function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRows }: {
+function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRows, onShowAll }: {
   list: SessionListState
   workspace: WorkspaceSnapshot
   localRows?: readonly LocalRowScope[]
   visibility: ReturnType<typeof sessionVisibility>
   t: TranslateNS<typeof NS>
   archivedOnly: boolean
+  onShowAll: () => void
 }) {
   const [shown, setShown] = useState<IdlePages>(() => new Map())
   // The explicit native archive view owns its contents and empty-state action.
@@ -199,14 +201,15 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRo
           display: block;
         }
       `).join('')}
-      ${LIST_END}, ${IDLE_GROUP}, ${IDLE_BUTTON}, ${ATTENTION_EMPTY} { display: none; }
+      ${LIST_END}, ${IDLE_GROUP}, ${IDLE_BUTTON}, ${SHOW_ALL}, ${ATTENTION_EMPTY} { display: none; }
       ${scope} > ${LIST_END} { display: block; }
       /* The flat control or empty note sits outside the native tree, so move its fade clearance. */
       :is(${flatIdle}, ${emptyGrouped}, ${emptyFlat}) [role="tree"] { padding-bottom: 0; }
       :is(${flatIdle}, ${emptyGrouped}, ${emptyFlat}) > ${LIST_END} { padding-bottom: 16px; }
       ${flatIdle} > ${LIST_END} > ${IDLE_BUTTON},
       ${grouped} ${IDLE_GROUP}:has(> ${IDLE_BUTTON}),
-      ${grouped} ${IDLE_GROUP} > ${IDLE_BUTTON} { display: block; }
+      ${grouped} ${IDLE_GROUP} > ${IDLE_BUTTON},
+      ${emptyGrouped} > ${LIST_END} > ${SHOW_ALL} { display: block; }
       ${emptyGrouped} ${ATTENTION_EMPTY},
       ${emptyFlat} ${ATTENTION_EMPTY} {
         display: block;
@@ -223,7 +226,7 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRo
       }
       /* WorkspaceBrowser.module.css .sessionOverflowButton (DSH ui-workspace 0.2.2-rc.5),
          with hover inset matching .sessionRow in Rows.module.css. */
-      ${IDLE_BUTTON} {
+      :is(${IDLE_BUTTON}, ${SHOW_ALL}) {
         box-sizing: border-box;
         width: 100%;
         height: 28px;
@@ -243,12 +246,12 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRo
         text-overflow: ellipsis;
         cursor: pointer;
       }
-      ${IDLE_BUTTON}:focus-visible {
+      :is(${IDLE_BUTTON}, ${SHOW_ALL}):focus-visible {
         outline: var(--dsw-focus-ring-width, 1px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
         outline-offset: -2px;
       }
       @media (hover: hover) {
-        ${IDLE_BUTTON}:hover {
+        :is(${IDLE_BUTTON}, ${SHOW_ALL}):hover {
           background-color: var(--dsw-alias-interactive-bg-hover);
           color: var(--dsw-alias-label-secondary);
         }
@@ -258,6 +261,7 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRo
       listSelector={LIST}
       scrollportSelector={SCROLLPORT}
       browsingSelector={BROWSING_LIST}
+      headingSelector={HEADING_BUTTON}
       idle={idleIds}
       idleGroups={idleGroups}
       shown={shown}
@@ -266,6 +270,8 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRo
       collapseLabel={t('collapseIdle')}
       loadingLabel={t('loading')}
       emptyLabel={t(list.phase === 'pending' ? 'loading' : 'empty')}
+      showAllLabel={t('show')}
+      onShowAll={onShowAll}
     />
   </>
 }
@@ -304,7 +310,7 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
     <style>{HEADER_STYLE}</style>
     <ListHeading wide mode={mode} label={t(nextLabel[mode])} current={t(modeLabel[mode])} onCycle={onCycle}
       count={count} countDescription={metric && t(metric.key, { count })} />
-    {mode === 'attention' && !archivedOnly && visibility && <AttentionFilter {...{ list, workspace, visibility, t, archivedOnly, localRows }} />}
+    {mode === 'attention' && !archivedOnly && visibility && <AttentionFilter {...{ list, workspace, visibility, t, archivedOnly, localRows }} onShowAll={onCycle} />}
   </>
 }
 

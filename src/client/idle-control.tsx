@@ -13,6 +13,7 @@ interface IdleControlsProps {
   listSelector: string
   scrollportSelector: string
   browsingSelector: string
+  headingSelector: string
   idle: ReadonlySet<string>
   idleGroups: ReadonlyMap<string, ReadonlySet<string>>
   shown: IdlePages
@@ -21,9 +22,11 @@ interface IdleControlsProps {
   collapseLabel: string
   loadingLabel: string
   emptyLabel: string
+  showAllLabel: string
+  onShowAll: () => void
 }
 
-export function IdleControls({ listSelector, scrollportSelector, browsingSelector, idle, idleGroups, shown, onChange, moreLabel, collapseLabel, loadingLabel, emptyLabel }: IdleControlsProps) {
+export function IdleControls({ listSelector, scrollportSelector, browsingSelector, headingSelector, idle, idleGroups, shown, onChange, moreLabel, collapseLabel, loadingLabel, emptyLabel, showAllLabel, onShowAll }: IdleControlsProps) {
   const [mount, setMount] = useState<{ list: HTMLElement; end: HTMLElement; scopes: Scope[] } | null>(null)
 
   useLayoutEffect(() => {
@@ -80,7 +83,15 @@ export function IdleControls({ listSelector, scrollportSelector, browsingSelecto
 
   if (mount === null) return null
   return <>
-    {createPortal(<div role="status" data-dsh-workspace-attention-empty="">{emptyLabel}</div>, mount.end)}
+    {createPortal(<>
+      <div role="status" data-dsh-workspace-attention-empty="">{emptyLabel}</div>
+      {/* The grouped layout hides every workspace heading, and the idle controls inside them. */}
+      {idle.size > 0 && <button type="button" data-dsh-workspace-show-all="" onClick={event => {
+        // The button leaves with this view. Keep keyboard focus on the heading that switches views.
+        if (event.detail === 0) document.querySelector<HTMLElement>(headingSelector)?.focus({ preventScroll: true })
+        onShowAll()
+      }}>{showAllLabel}</button>}
+    </>, mount.end)}
     {mount.scopes.map(scope => {
       const candidates = scope.key === null ? idle : idleGroups.get(scope.key)
       if (candidates === undefined || candidates.size === 0) return null

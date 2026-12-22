@@ -24,6 +24,7 @@ function ownedList(mode?: Mode, browsing = true) {
 export const LIST = ownedList(undefined, false)
 export const BROWSING_LIST = ownedList()
 export const ATTENTION_LIST = ownedList('attention')
+export const HEADING_BUTTON = `${SCROLLPORT} ${HEADER} > ${MOUNT} > ${BUTTON}`
 
 const RECOGNIZED_BROWSER = `${SCROLLPORT} :has(> ${HEADER} :is(input[tabindex="0"], input[tabindex="-1"])):has(> ${LIST_AREA})`
 export const HIDDEN_LIST_STYLE = `
