@@ -32,9 +32,8 @@ Other open pages keep their current view.
   leaving watched sessions, collapsed-rail icons and sidebar search available.
   Turn it off on the plugin page or under **Settings → General** to bring the heading back.
 
-Enable **Three sidebar list modes** in **List Modular Improvement Plan**
-or select the built directory in **Plugins → Add plugin**.
-Remove any standalone `@miorin/dsh-workspace-list-toggle` first.
+Select the built directory in **Plugins → Add plugin** and enable **Three sidebar list modes**.
+Remove any existing `@miorin/dsh-workspace-list-toggle` first.
 Use one installation per profile.
 
 To build from source, run `pnpm --dir ../../packages/dsh-session-list install --frozen-lockfile`
