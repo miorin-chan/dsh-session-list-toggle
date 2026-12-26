@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 — 2026-12-26
+
+- Support the DSH 0.4.0 release line and update `@miorin/dsh-session-list` to `0.2.3`.
+
 ## 0.1.5 — 2026-12-22
 
 - Offer **Show full session list** below the empty note when no grouped session needs attention.
