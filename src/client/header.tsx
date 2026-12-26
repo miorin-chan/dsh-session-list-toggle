@@ -38,7 +38,8 @@ export const HIDDEN_LIST_STYLE = `
 // @deepseek-ai/dsh-client-ui-workspace 0.2.2-rc.5,
 // src/client/rows/WorkspaceBrowser.module.css: sectionLabel, sectionLabelHidden, iconButton.
 export const HEADER_STYLE = `
-  ${HEADER} > ${MOUNT}:has(> ${BUTTON}) + span { display: none; }
+  /* The mount holds only the button. ":has()" here would restyle every span on the page with each change under it. */
+  ${HEADER} > ${MOUNT}:not(:empty) + span { display: none; }
   ${HEADER} > ${MOUNT}:has(> ${BUTTON}) {
     flex: 0 1 auto;
     max-inline-size: calc(45% + 24px);

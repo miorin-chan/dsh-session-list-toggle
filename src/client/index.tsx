@@ -184,33 +184,52 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRo
     `${layout}:not(:has(${rows.join(', ') || ':not(*)'}))`
   const emptyGrouped = emptyScope(grouped, [...groupedRows, ...groupRows, ...ancestorRows])
   const emptyFlat = emptyScope(flat, flatRows)
-  const overflowRules = [...activeSessionsByGroup].map(([key, active]) => {
+  const overflowRules = [...activeSessionsByGroup].map(([key, active], index) => {
     const allRendered = active.map(id => `:has(${row(`session:${id}`)})`).join('')
     const overflow = row(`overflow:${key}`)
-    return `${scope} div${allRendered} > ${overflow}[aria-expanded="false"] { display: none; }`
+    return `
+      div:has(> ${overflow})${allRendered} { --dsh-session-list-complete: ${index}; }
+      @container style(--dsh-session-list-complete: ${index}) {
+        ${overflow}[aria-expanded="false"] { display: none !important; }
+      }`
   }).join('')
   const activeOverflow = [...activeSessionsByGroup.keys()].map(key => row(`overflow:${key}`)).join(', ') || ':not(*)'
   const group = 'div:has(> [data-row-key^="workspace:"], > span > [data-row-key^="workspace:"])'
   const idleRows = idle.map(id => row(`session:${id}`)).join(', ') || ':not(*)'
   const flatIdle = `${flat}:has(${idleRows}):has(> ${LIST_END} > ${IDLE_BUTTON})`
+  const withTail = `:is(${flatIdle}, ${emptyGrouped}, ${emptyFlat})`
+  // A `:has()` left of a combinator makes any change under it restyle every element the rule could reach: here, all
+  // native rows. The list and its groups therefore only record what they contain, and pass it down as inherited
+  // properties. `!important` stands in for the priority that the long selectors had over the native row styles.
   return <>
     <style>{`
-      ${grouped} ${SESSION_ROW}:not(:is(${groupedRows.join(', ') || ':not(*)'})),
-      ${flat} ${SESSION_ROW}:not(:is(${flatRows.join(', ') || ':not(*)'})),
-      ${scope} ${group}:not(:has(${keep})),
-      ${scope} [data-row-key="empty"] { display: none; }
-      ${scope} [data-row-key^="overflow:"]:not(:is(${activeOverflow})) { display: none; }
-      ${overflowRules}
-      ${hiddenDescendants.map(({ anchor, ancestors }) => `
-        ${scope}:not(:has(${anchor})) ${group}:has(:is(${ancestors.join(', ')})) {
-          display: block;
+      ${scope} { --dsh-session-list-attention: 1; }
+      ${grouped} { --dsh-session-list-layout: grouped; }
+      ${flat} { --dsh-session-list-layout: flat; }
+      ${withTail} { --dsh-session-list-tail: 1; }
+      @container style(--dsh-session-list-layout: grouped) {
+        ${SESSION_ROW}:not(:is(${groupedRows.join(', ') || ':not(*)'})) { display: none !important; }
+      }
+      @container style(--dsh-session-list-layout: flat) {
+        ${SESSION_ROW}:not(:is(${flatRows.join(', ') || ':not(*)'})) { display: none !important; }
+      }
+      @container style(--dsh-session-list-attention: 1) {
+        ${group}:not(:has(${keep})),
+        [data-row-key="empty"],
+        [data-row-key^="overflow:"]:not(:is(${activeOverflow})) { display: none !important; }
+        ${overflowRules}
+      }
+      ${hiddenDescendants.map(({ anchor, ancestors }, index) => `
+        ${scope}:not(:has(${anchor})) { --dsh-session-list-folded-${index}: 1; }
+        @container style(--dsh-session-list-folded-${index}: 1) {
+          ${group}:has(:is(${ancestors.join(', ')})) { display: block !important; }
         }
       `).join('')}
       ${LIST_END}, ${IDLE_GROUP}, ${IDLE_BUTTON}, ${SHOW_ALL}, ${ATTENTION_EMPTY} { display: none; }
       ${scope} > ${LIST_END} { display: block; }
       /* The flat control or empty note sits outside the native tree, so move its fade clearance. */
-      :is(${flatIdle}, ${emptyGrouped}, ${emptyFlat}) [role="tree"] { padding-bottom: 0; }
-      :is(${flatIdle}, ${emptyGrouped}, ${emptyFlat}) > ${LIST_END} { padding-bottom: 16px; }
+      @container style(--dsh-session-list-tail: 1) { [role="tree"] { padding-bottom: 0 !important; } }
+      ${withTail} > ${LIST_END} { padding-bottom: 16px; }
       ${flatIdle} > ${LIST_END} > ${IDLE_BUTTON},
       ${grouped} ${IDLE_GROUP}:has(> ${IDLE_BUTTON}),
       ${grouped} ${IDLE_GROUP} > ${IDLE_BUTTON},
