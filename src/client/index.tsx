@@ -13,12 +13,17 @@ import type { UseSessions } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import {
+  provideAtlasPreferences,
+  resolveLocalStorage,
+  watchStorageKeys,
+} from '@miorin/dsh-client-preferences'
 import { withKnobsLabels } from '@miorin/dsh-plugin-knobs-ui'
 import { connectDrafts } from '@miorin/dsh-session-list/drafts'
-import { createOrdinaryListSource, type LocalRowScope } from '@miorin/dsh-session-list/scope'
+import { WORKSPACE_VIEW_KEY, createOrdinaryListSource, type LocalRowScope } from '@miorin/dsh-session-list/scope'
 import { listHeadingCount, ordinarySessions, sessionVisibility, workspaceVisibility } from './attention.js'
 import { connectArchiveFilter } from './archive-filter.js'
-import { createListPreferences, type Mode } from './preferences.js'
+import { DEFAULT_VIEW_STORAGE_KEY, HIDE_LIST_STORAGE_KEY, createListPreferences, type Mode } from './preferences.js'
 import { IdleControls } from './idle-control.js'
 import { updateIdlePages } from './idle-page.js'
 import type { IdlePages } from './idle-page.js'
@@ -317,26 +322,21 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
 export const inject = ['slots', 'locale']
 
 export function apply(ctx: Context): void {
-  const preferences = createListPreferences({
-    getItem: key => window.localStorage.getItem(key),
-    setItem: (key, value) => window.localStorage.setItem(key, value),
-  })
+  const preferences = createListPreferences(resolveLocalStorage())
   ctx.effect(() => preferences.dispose)
-  ctx.provide(`atlas:${PACKAGE_NAME}#default-view`, { version: 1, view: preferences.view })
-  ctx.provide(`atlas:${PACKAGE_NAME}#hide-list`, { version: 1, hidden: preferences.hidden })
+  provideAtlasPreferences(ctx, PACKAGE_NAME, 'default-view', { view: preferences.view })
+  provideAtlasPreferences(ctx, PACKAGE_NAME, 'hide-list', { hidden: preferences.hidden })
   const draftSource = connectDrafts(ctx)
   const ordinaryListSource = createOrdinaryListSource(ctx.slots)
   const archiveFilter = connectArchiveFilter(ctx)
   ctx.effect(() => ctx.locale.register(NS, LABELS))
-  ctx.effect(() => {
-    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {}
-    const onStorage = (event: StorageEvent) => {
-      preferences.sync(event.key)
-      archiveFilter.onStorage(event.key)
-    }
-    window.addEventListener('storage', onStorage)
-    return () => { window.removeEventListener('storage', onStorage) }
-  })
+  ctx.effect(() => watchStorageKeys(
+    [HIDE_LIST_STORAGE_KEY, DEFAULT_VIEW_STORAGE_KEY, WORKSPACE_VIEW_KEY],
+    key => {
+      preferences.sync(key)
+      archiveFilter.onStorage(key)
+    },
+  ))
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config', key: PACKAGE_NAME, locale: NS,
   }, function BundleSettings({ view, t }) {
