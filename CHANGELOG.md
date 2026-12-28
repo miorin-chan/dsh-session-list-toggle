@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7 — 2026-12-28
+
+- Narrow the session filter styles to avoid recalculating styles for every row when the header changes.
+- Use the shared device preference service for Atlas settings.
+
 ## 0.1.6 — 2026-12-26
 
 - Support the DSH 0.4.0 release line and update `@miorin/dsh-session-list` to `0.2.3`.
