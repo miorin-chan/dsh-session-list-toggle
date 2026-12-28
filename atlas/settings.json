@@ -1,18 +1,6 @@
 {
   "version": 1,
   "owner": "@miorin/dsh-session-list-toggle",
-  "flags": {
-    "workflowImpact": {
-      "en": "By default, the sidebar shows only “Needs attention” sessions and hides the other idle ones. Click the sidebar heading to switch back to all sessions.",
-      "zh": "侧栏默认只显示「需关注」的会话，其余空闲会话会收起。点侧栏标题可切回全部。",
-      "ja": "サイドバーには既定で「要確認」のセッションだけが表示され、ほかの待機中のセッションは非表示になります。サイドバーの見出しをクリックすると、全件表示に戻せます。",
-      "de": "Die Seitenleiste zeigt standardmäßig nur Sitzungen mit „Handlungsbedarf“ und blendet die übrigen inaktiven aus. Klicken Sie auf die Überschrift der Seitenleiste, um wieder alle zu sehen.",
-      "es": "De forma predeterminada, la barra lateral muestra solo las sesiones de «Requieren atención» y oculta las demás inactivas. Haga clic en el título de la barra lateral para volver a verlas todas.",
-      "fr": "Par défaut, la barre latérale n’affiche que les sessions « À suivre » et masque les autres sessions inactives. Cliquez sur le titre de la barre latérale pour toutes les réafficher.",
-      "pt": "Por padrão, a barra lateral mostra só as sessões de “Exigem atenção” e oculta as demais inativas. Clique no título da barra lateral para ver todas de novo.",
-      "ru": "По умолчанию на боковой панели видны только сеансы «Требуют внимания», остальные неактивные скрыты. Нажмите заголовок боковой панели, чтобы снова увидеть все сеансы."
-    }
-  },
   "preferences": [
     { "id": "view", "scope": "device", "values": ["all", "collapsed", "attention"] },
     { "id": "hidden", "scope": "device", "values": [false, true] }
