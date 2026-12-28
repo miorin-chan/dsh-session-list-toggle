@@ -2,7 +2,7 @@
   "version": 1,
   "owner": "@miorin/dsh-session-list-toggle",
   "flags": {
-    "significantWorkflowChange": {
+    "workflowImpact": {
       "en": "The default “Needs attention” view hides some idle sessions. Click the sidebar heading to cycle back to all sessions, or change the default view in settings.",
       "zh": "默认使用「需关注」视图，部分空闲会话会收起。点侧栏标题可切回全部，也可在设置中更改默认视图。",
       "ja": "既定の「要確認」ビューでは、一部の待機中のセッションが非表示になります。サイドバーの見出しから全件表示に戻せます。既定の表示は設定で変更できます。",
