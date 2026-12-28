@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { REDUCED_MOTION_QUERY, observeMediaQuery, prefersReducedMotion } from '@miorin/dsh-client-micro-ui/media'
 import type { Mode } from './preferences.js'
 
 export const LIST_MOTION_MS = 180
@@ -41,7 +42,6 @@ export function useListMotion(mode: Mode, wide: boolean, selector: string, scrol
     if (!wide) return
     const scrollport = document.querySelector(scrollportSelector)
     if (scrollport === null) return
-    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const stop = () => {
       stopViewport()
       stopRows()
@@ -53,15 +53,16 @@ export function useListMotion(mode: Mode, wide: boolean, selector: string, scrol
       if (active() && scrollport.querySelector(selector) !== activeList.current) stop()
     })
     observer.observe(scrollport, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex'] })
-    const onPreferenceChange = () => { if (motionPreference.matches) stop() }
+    const stopMotionPreference = observeMediaQuery(REDUCED_MOTION_QUERY, (matches) => {
+      if (matches) stop()
+    })
     const onFocus = (event: Event) => {
       if (active() && event.target instanceof Node && activeList.current?.contains(event.target)) stop()
     }
-    motionPreference.addEventListener('change', onPreferenceChange)
     scrollport.addEventListener('focusin', onFocus)
     return () => {
       observer.disconnect()
-      motionPreference.removeEventListener('change', onPreferenceChange)
+      stopMotionPreference()
       scrollport.removeEventListener('focusin', onFocus)
       stop()
     }
@@ -144,7 +145,7 @@ export function useListMotion(mode: Mode, wide: boolean, selector: string, scrol
   return (next: Mode) => {
     const list = document.querySelector<HTMLElement>(selector)
     const animate = list !== null && typeof list.animate === 'function'
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      && !prefersReducedMotion()
       && (next !== 'collapsed' || CSS.supports('interactivity: inert'))
     if (animate) {
       const deferred = deferredOpen.current

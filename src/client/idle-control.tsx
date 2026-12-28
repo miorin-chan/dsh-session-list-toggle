@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal } from '@miorin/dsh-client-micro-ui/portal'
 import { IDLE_PAGE_SIZE, loadNativePage, scanIdlePage } from './idle-page.js'
 import type { IdlePages, IdleScopeKey } from './idle-page.js'
 

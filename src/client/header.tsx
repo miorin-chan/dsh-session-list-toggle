@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal } from '@miorin/dsh-client-micro-ui/portal'
 // DSH 0.2.2-rc.5 Web module table, @deepseek-ai/dsh-client-ui-primitives src/index.ts.
 import { Button, IconTriangleRightFillRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import { LIST_CLOSING } from './list-motion.js'
