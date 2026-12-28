@@ -3,14 +3,14 @@
   "owner": "@miorin/dsh-session-list-toggle",
   "flags": {
     "workflowImpact": {
-      "en": "The default “Needs attention” view hides some idle sessions. Click the sidebar heading to cycle back to all sessions, or change the default view in settings.",
-      "zh": "默认使用「需关注」视图，部分空闲会话会收起。点侧栏标题可切回全部，也可在设置中更改默认视图。",
-      "ja": "既定の「要確認」ビューでは、一部の待機中のセッションが非表示になります。サイドバーの見出しから全件表示に戻せます。既定の表示は設定で変更できます。",
-      "de": "Die Standardansicht „Handlungsbedarf“ blendet einige inaktive Sitzungen aus. Klicken Sie auf die Überschrift der Seitenleiste, um wieder alle zu sehen, oder ändern Sie die Standardansicht in den Einstellungen.",
-      "es": "La vista predeterminada «Requieren atención» oculta algunas sesiones inactivas. Pulse el título de la barra lateral para volver a verlas todas o cambie la vista predeterminada en los ajustes.",
-      "fr": "La vue par défaut « À suivre » masque certaines sessions inactives. Cliquez sur le titre du volet pour réafficher toutes les sessions ou changez la vue par défaut dans les réglages.",
-      "pt": "A visualização padrão “Exigem atenção” oculta algumas sessões inativas. Clique no título da barra lateral para ver todas ou mude o padrão nas configurações.",
-      "ru": "В режиме «Требуют внимания», выбранном по умолчанию, часть неактивных сеансов скрыта. Нажмите заголовок боковой панели, чтобы снова увидеть все сеансы, или измените вид по умолчанию в настройках."
+      "en": "By default, the sidebar shows only “Needs attention” sessions and hides the other idle ones. Click the sidebar heading to switch back to all sessions.",
+      "zh": "侧栏默认只显示「需关注」的会话，其余空闲会话会收起。点侧栏标题可切回全部。",
+      "ja": "サイドバーには既定で「要確認」のセッションだけが表示され、ほかの待機中のセッションは非表示になります。サイドバーの見出しをクリックすると、全件表示に戻せます。",
+      "de": "Die Seitenleiste zeigt standardmäßig nur Sitzungen mit „Handlungsbedarf“ und blendet die übrigen inaktiven aus. Klicken Sie auf die Überschrift der Seitenleiste, um wieder alle zu sehen.",
+      "es": "De forma predeterminada, la barra lateral muestra solo las sesiones de «Requieren atención» y oculta las demás inactivas. Haga clic en el título de la barra lateral para volver a verlas todas.",
+      "fr": "Par défaut, la barre latérale n’affiche que les sessions « À suivre » et masque les autres sessions inactives. Cliquez sur le titre de la barre latérale pour toutes les réafficher.",
+      "pt": "Por padrão, a barra lateral mostra só as sessões de “Exigem atenção” e oculta as demais inativas. Clique no título da barra lateral para ver todas de novo.",
+      "ru": "По умолчанию на боковой панели видны только сеансы «Требуют внимания», остальные неактивные скрыты. Нажмите заголовок боковой панели, чтобы снова увидеть все сеансы."
     }
   },
   "preferences": [
