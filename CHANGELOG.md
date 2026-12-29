@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8 — 2026-12-29
+
+- Default session list view to all.
+- Adopt shared portal and media primitives.
+
 ## 0.1.7 — 2026-12-28
 
 - Narrow the session filter styles to avoid recalculating styles for every row when the header changes.
