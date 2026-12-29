@@ -43,7 +43,7 @@ test('the built sidebar control reads shared selection without opening a collaps
   })
   function render(mode, hidden = false, applyView = undefined) {
     const storage = createMemoryStorage({
-      'dsh.session-list-toggle.default-view.v1': mode,
+      ...(mode === undefined ? {} : { 'dsh.session-list-toggle.default-view.v1': mode }),
       'dsh.session-list-toggle.hide-list.v1': String(hidden),
     })
     globalThis.window = {
@@ -89,6 +89,7 @@ test('the built sidebar control reads shared selection without opening a collaps
     const [, heading, filter] = react.Children.toArray(content.type(content.props).props.children)
     return { mode: heading.props.mode, count: heading.props.count, attention: filter?.props.visibility.attention }
   }
+  assert.deepEqual(render(undefined), { mode: 'all', count: '2', attention: undefined })
   assert.deepEqual(render('all'), { mode: 'all', count: '2', attention: undefined })
   assert.deepEqual(render('attention'), { mode: 'attention', count: '1', attention: ['history'] })
   assert.deepEqual(render('collapsed'), { mode: 'collapsed', count: undefined, attention: undefined })
@@ -125,7 +126,7 @@ test('the empty attention view offers every idle session again and hands keyboar
   const focused = []
   globalThis.window = {
     localStorage: {
-      getItem: () => null,
+      getItem: key => key === 'dsh.session-list-toggle.default-view.v1' ? 'attention' : null,
       setItem() { assert.fail('A temporary switch must not be saved') },
     },
   }
@@ -274,10 +275,10 @@ test('the packaged declaration matches all eight client locales and releases the
   hidden.write(true)
   assert.deepEqual(hidden.read(), { state: 'explicit', value: true })
   assert.equal(storage.getItem('dsh.session-list-toggle.hide-list.v1'), 'true')
-  assert.deepEqual(view.read(), { state: 'inherited', value: 'attention' })
+  assert.deepEqual(view.read(), { state: 'inherited', value: 'all' })
   const events = []
   view.subscribe(() => events.push(view.read().state))
-  view.write('attention')
+  view.write('all')
   storage.clear()
   for (const listener of storageListeners) listener({ key: null })
   assert.deepEqual(events, ['explicit', 'inherited'])

@@ -17,7 +17,7 @@ export type StorageLike = PreferenceStorageLike
 export function createListPreferences(storage: StorageLike | undefined) {
   const persistentStorage = storage ?? null
   const listeners = new Set<() => void>()
-  let current: Mode = 'attention'
+  let current: Mode = 'all'
 
   const emitUi = () => {
     const nextHidden = hidden.getSnapshot()
@@ -31,7 +31,7 @@ export function createListPreferences(storage: StorageLike | undefined) {
 
   const view = createAtlasStoredPreference<Mode>({
     key: DEFAULT_VIEW_STORAGE_KEY,
-    defaultValue: 'attention',
+    defaultValue: 'all',
     validate: isListView,
     label: 'view',
     storage: persistentStorage,

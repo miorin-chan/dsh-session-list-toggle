@@ -13,13 +13,12 @@ export default {
       const idleTitle = pick('整理截图说明', 'Tidy screenshot captions')
       const idle = sessionRow(idleTitle)
       const blank = sessionRow(fixtureText(locale).newSession)
-      await page.waitFor(`(${button})?.dataset.mode === 'attention'`)
+      await page.waitFor(`(${button})?.dataset.mode === 'all'`)
       await completeSession(page, undefined, locale)
       await renameSession(page, idleTitle, locale)
       await click(page, newSessionButton(locale))
       await page.waitFor(`(${blank})?.getAttribute('aria-selected') === 'true'`)
       // Exercise the complete disclosure cycle, including actual hiding of the list.
-      await click(page, button)
       const all = await page.waitFor(`(() => {
         const button = ${button}
         const row = ${idle}
