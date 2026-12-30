@@ -16,7 +16,7 @@ function isFilterSource(value: unknown): value is FilterSource {
 }
 
 /** Read only while the visible list has no live filter from its browser. */
-export function connectArchiveFilter(ctx: Context) {
+export function connectArchiveFilter(ctx: Pick<Context, 'inject' | 'effect'>) {
   let previous: string | null | undefined
   let stored: ArchiveFilter = 'default'
   let shared: FilterSource | undefined
@@ -61,7 +61,7 @@ export function connectArchiveFilter(ctx: Context) {
     sync()
   }
 
-  ctx.inject([ARCHIVE_FILTER_SERVICE], child => {
+  ctx.inject([ARCHIVE_FILTER_SERVICE], (child: Pick<Context, 'get' | 'effect'>) => {
     const source: unknown = child.get(ARCHIVE_FILTER_SERVICE)
     if (!isFilterSource(source)) return
     child.effect(() => {

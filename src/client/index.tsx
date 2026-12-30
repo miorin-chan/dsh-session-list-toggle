@@ -338,14 +338,16 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
   </>
 }
 
-export const inject = ['slots', 'locale']
+export const inject = ['slots', 'locale'] satisfies (keyof Context)[]
+type PluginContext = Pick<Context, (typeof inject)[number] | 'effect' | 'provide' | 'inject'>
 
-export function apply(ctx: Context): void {
+export function apply(owner: Context): void {
+  const ctx: PluginContext = owner
   const preferences = createListPreferences(resolveLocalStorage())
   ctx.effect(() => preferences.dispose)
   provideAtlasPreferences(ctx, PACKAGE_NAME, 'default-view', { view: preferences.view })
   provideAtlasPreferences(ctx, PACKAGE_NAME, 'hide-list', { hidden: preferences.hidden })
-  const draftSource = connectDrafts(ctx)
+  const draftSource = connectDrafts(owner)
   const ordinaryListSource = createOrdinaryListSource(ctx.slots)
   const archiveFilter = connectArchiveFilter(ctx)
   ctx.effect(() => ctx.locale.register(NS, LABELS))
