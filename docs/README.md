@@ -71,11 +71,11 @@ CSS 根据原生 `data-row-key` 筛选会话行和工作区标题。
 
 ## 视图偏好
 
-[视图偏好](../src/client/preferences.ts)通过共享外部存储与 `storage` 事件在插件详情页（`plugins.bundle.config`、
-`@miorin/dsh-plugin-knobs-ui`）与 DSH 通用设置（`settings.general.item`）之间实时同步。
+[插件详情页](../src/client/settings.tsx)通过 `plugins.bundle.config` 和 `@miorin/dsh-plugin-knobs-ui` 提供两个控件。
+[视图偏好](../src/client/preferences.ts)通过共享外部存储与 `storage` 事件同步本机各窗口的设置。
 `dsh.session-list-toggle.default-view.v1` 保存 `all`、`collapsed` 或 `attention`，缺失或无效时使用 `all`。
 客户端启动时读取一次作为当前视图。
-在插件详情、通用设置中保存默认值或收到其他窗口的更改只更新设置，点击标题仅改变当前视图。
+在插件详情页保存默认值或收到其他窗口的更改只更新设置，点击标题仅改变当前视图。
 
 [Atlas 静态声明](../atlas/settings.json)将插件开关 `enabled`、默认视图 `default-view` 和隐藏列表 `hide-list` 分开。
 客户端运行时分别以 `atlas:@miorin/dsh-session-list-toggle#default-view`（`view`）和

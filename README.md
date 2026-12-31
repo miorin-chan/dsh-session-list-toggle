@@ -5,7 +5,7 @@
 Click the **Workspaces** or **Sessions** heading (or its arrow) in the left sidebar to cycle
 through **All → Collapsed → Needs attention**.
 
-Choose **Default session list view** under **Settings → General**, or **Default view** on the plugin page.
+Choose **Default view** on the plugin page.
 The choice is saved on this device and applies when you next open or reload the page.
 It starts at **All**. Clicking the heading changes only the current page.
 When you apply a default through a standalone Atlas Profile that supports device preferences,
@@ -30,7 +30,7 @@ Other open pages keep their current view.
 - To show workspace names below titles in the flat list, enable **Session workspace subtitle** separately.
 - **Collapsed** keeps the heading available. **Hide session list** hides both the heading and the list,
   leaving watched sessions, collapsed-rail icons and sidebar search available.
-  Turn it off on the plugin page or under **Settings → General** to bring the heading back.
+  Turn it off on the plugin page or in Atlas Profile to bring the heading back.
 
 Select the built directory in **Plugins → Add plugin** and enable **Three sidebar list modes**.
 Remove any existing `@miorin/dsh-workspace-list-toggle` first.
