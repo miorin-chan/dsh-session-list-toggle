@@ -253,14 +253,10 @@ test('the packaged declaration matches all eight client locales and releases the
     }
   }
   assert.deepEqual(services, [['sessionDraftIndicators'], ['miorinWorkspaceArchiveFilter']])
-  assert.deepEqual(injectedSlots, ['plugins.bundle.config', 'settings.general.item', 'sidebar.footer.action'])
+  assert.deepEqual(injectedSlots, ['plugins.bundle.config', 'sidebar.footer.action'])
   assert.equal(typeof ctx.slots.require('plugins.bundle.config').component, 'function')
   assert.deepEqual(ctx.slots.require('plugins.bundle.config').options, {
     name: 'plugins.bundle.config', key: '@miorin/dsh-session-list-toggle', locale: 'dsh-session-list-toggle',
-  })
-  assert.equal(typeof ctx.slots.require('settings.general.item').component, 'function')
-  assert.deepEqual(ctx.slots.require('settings.general.item').options, {
-    name: 'settings.general.item', id: 'dsh-session-list-toggle.hide-list', order: 14, locale: 'dsh-session-list-toggle',
   })
   assert.equal(typeof ctx.slots.require('sidebar.footer.action').component, 'function')
   assert.deepEqual(ctx.slots.require('sidebar.footer.action').options, {

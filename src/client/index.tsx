@@ -29,7 +29,7 @@ import { updateIdlePages } from './idle-page.js'
 import type { IdlePages } from './idle-page.js'
 import { useListMotion } from './list-motion.js'
 import { ATTENTION_LIST, BROWSING_LIST, HEADER_STYLE, HEADING_BUTTON, HIDDEN_LIST_STYLE, LIST, ListHeading, SCROLLPORT } from './header.js'
-import { GeneralSettings, PACKAGE_NAME, PluginDetailSettings } from './settings.js'
+import { PACKAGE_NAME, PluginDetailSettings } from './settings.js'
 
 const NS = 'dsh-session-list-toggle'
 const LABELS = withKnobsLabels({
@@ -362,11 +362,6 @@ export function apply(owner: Context): void {
     name: 'plugins.bundle.config', key: PACKAGE_NAME, locale: NS,
   }, function BundleSettings({ view, t }) {
     return <PluginDetailSettings view={view} preferences={preferences} t={t} />
-  }))
-  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
-    name: 'settings.general.item', id: `${NS}.hide-list`, order: 14, locale: NS,
-  }, function GeneralSetting({ t }) {
-    return <GeneralSettings preferences={preferences} t={t} />
   }))
   ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
     name: 'sidebar.footer.action', id: NS, locale: NS,
