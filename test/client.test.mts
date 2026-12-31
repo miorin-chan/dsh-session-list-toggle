@@ -7,6 +7,7 @@ import {
   createMemoryStorage,
   createObservableSource,
   createTestContext,
+  installDomEnvironment,
   loadClientBundle,
 } from '@miorin/dsh-plugin-test-kit'
 
@@ -82,7 +83,7 @@ test('the built sidebar control reads shared selection without opening a collaps
     })
     if (applyView) {
       if (!hidden) assert.equal(sidebar().props.mode, mode)
-      view.write(applyView)
+      view.applied(applyView)
     }
     const content = sidebar()
     if (hidden) return content
@@ -173,7 +174,7 @@ test('the empty attention view offers every idle session again and hands keyboar
 
 test('the packaged declaration matches all eight client locales and releases the device service on unload', async t => {
   assert.equal(loaded.id, EXPECTED_ID)
-  assert.deepEqual(plugin.inject, ['slots', 'locale'])
+  assert.deepEqual(plugin.inject, ['slots', 'locale', 'configForms'])
   const declaration = JSON.parse(await readFile(new URL('../atlas/settings.json', import.meta.url), 'utf8'))
   const key = `atlas:${loaded.id}#default-view`
   const hideKey = `atlas:${loaded.id}#hide-list`
@@ -181,7 +182,7 @@ test('the packaged declaration matches all eight client locales and releases the
   assert.equal(declaration.owner, loaded.id)
   assert.equal(declaration.version, 1)
   assert.deepEqual(declaration.preferences, [
-    { id: 'view', scope: 'device', values },
+    { id: 'view', scope: 'profile', values },
     { id: 'hidden', scope: 'device', values: [false, true] },
   ])
   assert.deepEqual(declaration.items.map(item => [item.id, item.control]), [
@@ -271,30 +272,59 @@ test('the packaged declaration matches all eight client locales and releases the
   hidden.write(true)
   assert.deepEqual(hidden.read(), { state: 'explicit', value: true })
   assert.equal(storage.getItem('dsh.session-list-toggle.hide-list.v1'), 'true')
-  assert.deepEqual(view.read(), { state: 'inherited', value: 'all' })
-  const events = []
-  view.subscribe(() => events.push(view.read().state))
-  view.write('all')
+  assert.equal(typeof view.applied, 'function')
+  assert.throws(() => view.applied('invalid'), /Invalid list view/)
+  view.applied('attention')
+  assert.equal(storage.getItem('dsh.session-list-toggle.default-view.v1'), null)
   storage.clear()
   for (const listener of storageListeners) listener({ key: null })
-  assert.deepEqual(events, ['explicit', 'inherited'])
-  view.write('collapsed')
-  storage.setBlocked(true)
-  assert.equal(view.read().state, 'unavailable')
-  assert.throws(() => view.write('all'), /unavailable/)
-  storage.setBlocked(false)
+  assert.deepEqual(hidden.read(), { state: 'inherited', value: false })
   dispose()
   assert.equal(storageListeners.size, 0)
-  assert.deepEqual(view.read(), { state: 'unavailable', reason: 'inactive' })
-  assert.throws(() => view.write('all'), /Inactive/)
-  assert.throws(() => view.subscribe(() => {}), /Inactive/)
+  assert.deepEqual(hidden.read(), { state: 'unavailable', reason: 'inactive' })
+  assert.equal(ctx.configForms.listenerCount, 0)
   plugin.apply(ctx)
-  const replacement = ctx.get(key).view
-  assert.notEqual(replacement, view)
-  assert.deepEqual(replacement.read(), { state: 'explicit', value: 'collapsed' })
-  replacement.write('all')
-  assert.deepEqual(events, ['explicit', 'inherited', 'explicit'])
+  assert.notEqual(ctx.get(key).view, view)
   assert.equal(storageListeners.size, 1)
+})
+
+test('the detail page keeps hiding local while the form loads, rejects writes or becomes read-only', async t => {
+  const dom = installDomEnvironment({ fromUrl: import.meta.url })
+  const ctx = createTestContext({ activeLocale: 'zh' })
+  const ui = loadClientBundle(BUNDLE_URL, { expectedId: EXPECTED_ID })
+  const roots = ui.createRootManager()
+  t.after(async () => {
+    await roots.unmountAllAsync()
+    ctx.disposeSync()
+    ctx.assertClean()
+    dom.restore()
+  })
+  ui.plugin.apply(ctx)
+  const form = ctx.configForms.get('dsh-session-list-toggle')
+  const panel = await roots.mountSlotAsync(ctx.slots.require('plugins.bundle.config'), {
+    locale: ctx.locale, ownerProps: { view: 'page' },
+  })
+  const tabs = () => [...panel.container.querySelectorAll('[role=tab]')]
+  const selected = () => panel.container.querySelector('[aria-selected=true]')?.textContent
+  assert.ok(tabs().every(tab => tab.disabled))
+  assert.match(panel.container.textContent, /正在加载设置/)
+  await roots.act(async () => { panel.container.querySelector('[role=switch]').click() })
+  assert.equal(dom.window.localStorage.getItem('dsh.session-list-toggle.hide-list.v1'), 'true')
+  await roots.act(async () => {
+    form.publish({ status: 'ready', value: { view: 'collapsed' }, base: { view: 'all' }, user: {}, revision: 2, writable: false })
+  })
+  assert.equal(selected(), '收起')
+  assert.ok(tabs().every(tab => tab.disabled))
+  await roots.act(async () => { form.setWritable(true) })
+  form.setRejectWrites(true)
+  await roots.act(async () => { tabs()[2].click() })
+  assert.equal(selected(), '收起')
+  assert.equal(panel.container.querySelector('[role=alert]')?.textContent, '未能保存设置。')
+  form.setRejectWrites(false)
+  await roots.act(async () => { tabs()[2].click() })
+  assert.equal(selected(), '需关注')
+  assert.deepEqual(form.getSnapshot().user, { view: 'attention' })
+  assert.ok(!panel.container.querySelector('[role=alert]'))
 })
 
 test('uses lightweight row-level empty state aligned to the 34px content rail with subtle hover fill', async () => {

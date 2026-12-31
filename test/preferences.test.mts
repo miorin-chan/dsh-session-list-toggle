@@ -1,22 +1,27 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createTestConfigForm } from '@miorin/dsh-plugin-test-kit'
 import { createListPreferences, DEFAULT_VIEW_STORAGE_KEY, HIDE_LIST_STORAGE_KEY } from '../src/client/preferences.ts'
+
+function localPreferences(storage) {
+  return createListPreferences(storage, createTestConfigForm({ view: 'all' }))
+}
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial))
   return {
-    data,
+    removeItem(key: string) { data.delete(key) },
     getItem(key: string) { return data.get(key) ?? null },
     setItem(key: string, value: string) { data.set(key, value) },
   }
 }
 
 test('defaults to false for missing, rejected, or unreadable storage values', () => {
-  assert.equal(createListPreferences(undefined).isHidden(), false)
-  assert.equal(createListPreferences(memoryStorage()).isHidden(), false)
+  assert.equal(localPreferences(undefined).isHidden(), false)
+  assert.equal(localPreferences(memoryStorage()).isHidden(), false)
 
   for (const rejected of ['', 'false', '1', 'yes', 'TRUE', ' true']) {
-    const pref = createListPreferences(memoryStorage({ [HIDE_LIST_STORAGE_KEY]: rejected }))
+    const pref = localPreferences(memoryStorage({ [HIDE_LIST_STORAGE_KEY]: rejected }))
     assert.equal(pref.isHidden(), false, `expected rejected value ${JSON.stringify(rejected)} to read as false`)
   }
 
@@ -24,7 +29,7 @@ test('defaults to false for missing, rejected, or unreadable storage values', ()
     getItem() { throw new Error('SecurityError') },
     setItem() { throw new Error('QuotaExceededError') },
   }
-  const pref = createListPreferences(throwingStorage)
+  const pref = localPreferences(throwingStorage)
   assert.equal(pref.isHidden(), false)
   let calls = 0
   pref.subscribe(() => { calls++ })
@@ -35,7 +40,7 @@ test('defaults to false for missing, rejected, or unreadable storage values', ()
 
 test('persists valid booleans, deduplicates notifications, and syncs external changes', () => {
   const storage = memoryStorage({ [HIDE_LIST_STORAGE_KEY]: 'true' })
-  const pref = createListPreferences(storage)
+  const pref = localPreferences(storage)
   assert.equal(pref.isHidden(), true)
 
   const seen: boolean[] = []
@@ -45,10 +50,10 @@ test('persists valid booleans, deduplicates notifications, and syncs external ch
   assert.deepEqual(seen, [])
 
   assert.equal(pref.setHidden(false), true)
-  assert.equal(storage.data.get(HIDE_LIST_STORAGE_KEY), 'false')
+  assert.equal(storage.getItem(HIDE_LIST_STORAGE_KEY), 'false')
   assert.deepEqual(seen, [false])
 
-  storage.data.set(HIDE_LIST_STORAGE_KEY, 'true')
+  storage.setItem(HIDE_LIST_STORAGE_KEY, 'true')
   pref.sync(HIDE_LIST_STORAGE_KEY)
   assert.equal(pref.isHidden(), true)
   assert.deepEqual(seen, [false, true])
@@ -61,171 +66,74 @@ test('persists valid booleans, deduplicates notifications, and syncs external ch
   assert.deepEqual(seen, [false, true])
 })
 
-test('each saved mode seeds a new page without changing the current page or the hidden flag', () => {
-  for (const [initial, next] of [['all', 'collapsed'], ['collapsed', 'attention'], ['attention', 'all']] as const) {
-    const storage = memoryStorage({ [HIDE_LIST_STORAGE_KEY]: 'true' })
-    const current = createListPreferences(storage)
-    assert.equal(current.currentView(), 'all')
-    assert.equal(current.saveDefaultView(initial), true)
-    assert.equal(current.defaultView(), initial)
-    assert.equal(current.currentView(), 'all')
-    const page = createListPreferences(storage)
-    assert.equal(page.currentView(), initial)
-    assert.equal(page.isHidden(), true)
-    page.setHidden(false)
-    assert.equal(page.nextView(), next)
-    page.cycle()
-    assert.equal(page.currentView(), next)
-    assert.equal(page.defaultView(), initial)
-    assert.equal(storage.getItem(DEFAULT_VIEW_STORAGE_KEY), initial)
-    assert.equal(createListPreferences(storage).currentView(), initial)
-  }
-})
-
-test('syncing or clearing a saved view updates settings without resetting live choices', () => {
-  const storage = memoryStorage()
-  const page = createListPreferences(storage)
-  page.cycle()
-  const seen: string[] = []
-  page.subscribe(() => seen.push(page.defaultView()))
-  storage.data.set(DEFAULT_VIEW_STORAGE_KEY, 'attention')
-  page.sync('dsh.watched-sessions.default-view.v1')
-  assert.deepEqual(seen, [])
-  page.sync(DEFAULT_VIEW_STORAGE_KEY)
-  page.sync(DEFAULT_VIEW_STORAGE_KEY)
-  assert.deepEqual(seen, ['attention'])
-  assert.equal(page.currentView(), 'collapsed')
-  storage.data.clear()
-  page.sync(null)
-  assert.deepEqual(seen, ['attention', 'all'])
-  assert.equal(page.currentView(), 'collapsed')
-})
-
-test('rejects unknown values and keeps the last valid selection on a failed save', () => {
-  for (const invalid of ['', ' all', 'All', 'toString', '__proto__', 'hidden', 'recent']) {
-    const storage = memoryStorage({ [DEFAULT_VIEW_STORAGE_KEY]: invalid })
-    const page = createListPreferences(storage)
-    assert.equal(page.currentView(), 'all')
-    assert.equal(page.saveDefaultView(invalid), false)
-    assert.equal(storage.getItem(DEFAULT_VIEW_STORAGE_KEY), invalid)
-  }
-  for (const storage of [undefined, {
-    getItem() { throw new Error('SecurityError') },
-    setItem() { throw new Error('QuotaExceededError') },
-  }]) {
-    const page = createListPreferences(storage)
-    assert.equal(page.currentView(), 'all')
-    assert.equal(page.saveDefaultView('collapsed'), false)
-    assert.equal(page.defaultView(), 'all')
-  }
-  const storage = memoryStorage({ [DEFAULT_VIEW_STORAGE_KEY]: 'attention' })
-  const page = createListPreferences({ ...storage, setItem() { throw new Error('QuotaExceededError') } })
-  page.subscribe(() => assert.fail('failed saves must not notify'))
-  assert.equal(page.saveDefaultView('collapsed'), false)
-  assert.equal(page.defaultView(), 'attention')
-  assert.equal(storage.getItem(DEFAULT_VIEW_STORAGE_KEY), 'attention')
-})
-
-test('Atlas confirms the device view and immediately updates only the applying page', () => {
-  const storage = memoryStorage({ [HIDE_LIST_STORAGE_KEY]: 'true', 'dsh.watched-sessions.default-view.v1': 'attention' })
-  const writes = []
-  const page = createListPreferences({ ...storage, setItem(key, value) { writes.push([key, value]); storage.setItem(key, value) } })
-  const other = createListPreferences(storage)
-  const seen = []
-  const stop = page.view.subscribe(() => seen.push([page.view.read(), page.currentView()]))
-  page.cycle()
-  page.cycle()
-  assert.deepEqual(page.view.read(), { state: 'inherited', value: 'all' })
+test('seeds the first ready view but preserves a temporary choice and ignores later profile updates', async () => {
+  const storage = memoryStorage({ [HIDE_LIST_STORAGE_KEY]: 'true' })
+  const form = createTestConfigForm()
+  const page = createListPreferences(storage, form)
+  const other = createListPreferences(storage, form)
+  other.cycle()
+  assert.equal(await page.profile.set('view', 'attention'), false)
+  form.publish({ status: 'ready', value: { view: 'attention' }, base: { view: 'all' }, user: {}, revision: 8 })
   assert.equal(page.currentView(), 'attention')
-  page.view.write('collapsed')
-  assert.deepEqual(seen, [[{ state: 'explicit', value: 'collapsed' }, 'collapsed']])
+  assert.equal(other.currentView(), 'collapsed')
+  assert.equal(await page.profile.set('view', 'all'), true)
+  assert.equal(page.currentView(), 'attention')
+  assert.equal(createListPreferences(storage, form).currentView(), 'all')
+  page.view.applied('all')
+  assert.equal(page.currentView(), 'all')
+  assert.equal(other.currentView(), 'collapsed')
   assert.equal(page.isHidden(), true)
-  assert.equal(page.defaultView(), 'collapsed')
-  assert.equal(createListPreferences(storage).currentView(), 'collapsed')
-  other.sync(DEFAULT_VIEW_STORAGE_KEY)
-  assert.equal(other.currentView(), 'all')
-  assert.equal(other.defaultView(), 'collapsed')
-  page.cycle()
-  assert.equal(page.currentView(), 'attention')
-  page.view.write('collapsed')
-  assert.equal(page.currentView(), 'collapsed')
-  assert.equal(seen.length, 1)
-  assert.deepEqual(writes, [[DEFAULT_VIEW_STORAGE_KEY, 'collapsed']])
-  assert.equal(storage.getItem('dsh.watched-sessions.default-view.v1'), 'attention')
-  stop()
-  page.view.write('attention')
-  assert.equal(seen.length, 1)
-})
-
-test('Atlas observes the saving source even when ordinary controls keep displaying all', () => {
-  const storage = memoryStorage()
-  const page = createListPreferences(storage)
-  const seen = []
-  page.view.subscribe(() => seen.push(page.view.read()))
-  page.cycle()
-  page.setHidden(true)
-  assert.equal(page.saveDefaultView('all'), true)
-  storage.data.delete(DEFAULT_VIEW_STORAGE_KEY)
-  assert.deepEqual(page.view.read(), { state: 'inherited', value: 'all' })
-  page.sync(DEFAULT_VIEW_STORAGE_KEY)
-  page.sync(DEFAULT_VIEW_STORAGE_KEY)
-  assert.equal(page.currentView(), 'collapsed')
-  assert.deepEqual(seen, [{ state: 'explicit', value: 'all' }, { state: 'inherited', value: 'all' }])
+  assert.equal(storage.getItem(DEFAULT_VIEW_STORAGE_KEY), null)
   page.dispose()
-  page.saveDefaultView('collapsed')
-  assert.equal(seen.length, 2)
+  page.view.applied('attention')
+  assert.equal(page.currentView(), 'all')
 })
 
-test('unreadable and invalid storage are never authorized by the display fallback', () => {
-  let writes = 0
-  const setItem = () => { writes++ }
-  for (const storage of [undefined, { getItem() { throw Error('denied') }, setItem }, { getItem: () => 'unknown', setItem }]) {
-    const page = createListPreferences(storage)
-    assert.equal(page.defaultView(), 'all')
-    assert.equal(page.view.read().state, 'unavailable')
-    assert.throws(() => page.view.write('collapsed'), /unavailable/)
-    assert.equal(page.currentView(), 'all')
-  }
-  const storage = memoryStorage()
-  const page = createListPreferences({ ...storage, setItem })
-  for (const invalid of ['__proto__', 'All', '', ' all', null, { value: 'all' }]) {
-    assert.throws(() => page.view.write(invalid), /Invalid/)
-  }
-  storage.data.set(DEFAULT_VIEW_STORAGE_KEY, 'invalid')
-  assert.throws(() => page.view.write('collapsed'), /unavailable/)
-  assert.equal(writes, 0)
+test('only a valid, unchanged legacy view migrates and the hidden flag remains local', async () => {
+  const storage = memoryStorage({
+    [DEFAULT_VIEW_STORAGE_KEY]: 'attention', [HIDE_LIST_STORAGE_KEY]: 'true', 'dsh.watched-sessions.default-view.v1': 'all',
+  })
+  const form = createTestConfigForm({ view: 'all' })
+  const page = createListPreferences(storage, form)
+  assert.equal(page.currentView(), 'attention')
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(form.writes, [{ kind: 'mutate', ops: [{ op: 'set', path: ['view'], value: 'attention' }], expectedRevision: 1 }])
+  assert.equal(storage.getItem(DEFAULT_VIEW_STORAGE_KEY), null)
+  assert.equal(storage.getItem(HIDE_LIST_STORAGE_KEY), 'true')
+  assert.equal(storage.getItem('dsh.watched-sessions.default-view.v1'), 'all')
+  storage.setItem(DEFAULT_VIEW_STORAGE_KEY, 'collapsed')
+  page.sync(null)
+  assert.equal(page.profile.getSnapshot().view, 'attention')
+  page.dispose()
+  assert.equal(form.listenerCount, 0)
 })
 
-test('failed, ignored, and unreadable writes never switch the page or notify success', () => {
-  for (const failure of ['denied', 'ignored', 'unreadable', 'replaced']) {
-    let stored = 'attention'
-    let attempts = 0
-    const page = createListPreferences({
-      getItem(key) {
-        if (key !== DEFAULT_VIEW_STORAGE_KEY) return null
-        if (attempts && failure === 'unreadable') throw Error('denied')
-        return stored
-      },
-      setItem() {
-        attempts++
-        if (failure === 'denied') throw Error('quota')
-        if (failure === 'replaced') stored = 'all'
-      },
-    })
-    page.cycle()
-    let events = 0
-    page.view.subscribe(() => { events++ })
-    assert.throws(() => page.view.write('collapsed'), failure === 'denied' ? /failed/ : /unverified/)
-    assert.equal(events, 0)
-    assert.equal(attempts, 1)
-    assert.equal(page.defaultView(), 'attention')
+test('a rejected or superseded migration preserves the source and adopts the confirmed view', async () => {
+  for (const rejectWrites of [true, false]) {
+    const storage = memoryStorage({ [DEFAULT_VIEW_STORAGE_KEY]: 'attention' })
+    const form = createTestConfigForm({ view: 'all' }, { rejectWrites })
+    const page = createListPreferences(storage, form)
+    if (!rejectWrites) storage.setItem(DEFAULT_VIEW_STORAGE_KEY, 'collapsed')
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(storage.getItem(DEFAULT_VIEW_STORAGE_KEY), rejectWrites ? 'attention' : 'collapsed')
+    assert.equal(page.currentView(), rejectWrites ? 'all' : 'attention')
+  }
+})
+
+test('absent and corrupt local values never manufacture a profile choice', () => {
+  for (const invalid of [null, '', ' all', 'All', 'toString', '__proto__', 'hidden', 'recent']) {
+    const storage = memoryStorage(invalid === null ? {} : { [DEFAULT_VIEW_STORAGE_KEY]: invalid })
+    const form = createTestConfigForm({ view: 'all' })
+    const page = createListPreferences(storage, form)
     assert.equal(page.currentView(), 'all')
+    assert.equal(storage.getItem(DEFAULT_VIEW_STORAGE_KEY), invalid)
+    assert.deepEqual(form.writes, [])
   }
 })
 
 test('Atlas hide-list validates booleans, distinguishes inherited from explicit false, and updates immediately', () => {
   const storage = memoryStorage()
-  const page = createListPreferences(storage)
+  const page = localPreferences(storage)
   const events: unknown[] = []
   page.hidden.subscribe(() => events.push(page.hidden.read()))
   assert.deepEqual(page.hidden.read(), { state: 'inherited', value: false })
@@ -236,7 +144,7 @@ test('Atlas hide-list validates booleans, distinguishes inherited from explicit 
   assert.deepEqual(page.hidden.read(), { state: 'explicit', value: false })
   assert.equal(storage.getItem(HIDE_LIST_STORAGE_KEY), 'false')
   // Same-origin removal transitions explicit false → inherited false.
-  storage.data.delete(HIDE_LIST_STORAGE_KEY)
+  storage.removeItem(HIDE_LIST_STORAGE_KEY)
   page.sync(HIDE_LIST_STORAGE_KEY)
   assert.deepEqual(page.hidden.read(), { state: 'inherited', value: false })
   // Explicit true hides immediately on this page without touching defaultView.
@@ -252,7 +160,7 @@ test('Atlas hide-list validates booleans, distinguishes inherited from explicit 
   for (const invalid of ['true', 'false', 1, 0, null, undefined]) {
     assert.throws(() => page.hidden.write(invalid as unknown as boolean), /Invalid/)
   }
-  storage.data.set(HIDE_LIST_STORAGE_KEY, 'yes')
+  storage.setItem(HIDE_LIST_STORAGE_KEY, 'yes')
   assert.deepEqual(page.hidden.read(), { state: 'unavailable', reason: 'invalid' })
   assert.throws(() => page.hidden.write(true), /unavailable/)
   page.dispose()

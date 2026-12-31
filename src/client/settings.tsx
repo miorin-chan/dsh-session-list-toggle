@@ -1,7 +1,7 @@
 import { IconEyeOffOutlineMedium, IconPanelLeftOutlineMedium, SegmentedControl, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
-import { KnobRow, KnobsPanel } from '@miorin/dsh-plugin-knobs-ui'
-import { useId, useState, useSyncExternalStore } from 'react'
+import { KnobRow, KnobsPanel, useKnobConfigForm, useKnobField } from '@miorin/dsh-plugin-knobs-ui'
+import { useId, useSyncExternalStore } from 'react'
 import type { ListPreferences, Mode } from './preferences.js'
 
 // @deepseek-ai/dsh-client-ui-plugin-manager 0.2.2-rc.5, lib/types/client/slot-contract.d.ts: plugins.bundle.config.
@@ -40,23 +40,31 @@ interface SettingsProps {
 
 function DefaultViewSetting({ preferences, t }: SettingsProps) {
   const id = useId()
-  const view = useSyncExternalStore(preferences.subscribe, preferences.defaultView)
+  const { profile, form } = preferences
+  const { status } = useKnobConfigForm(form)
+  const { view: saved } = useSyncExternalStore(profile.subscribe, profile.getSnapshot)
+  const field = useKnobField<Mode>({
+    value: saved,
+    status: !profile.isReady() && status === 'ready' ? 'loading' : status,
+    writable: profile.isWritable(),
+    save: next => profile.set('view', next),
+  })
   const hidden = useSyncExternalStore(preferences.subscribe, preferences.isHidden)
-  const [failed, setFailed] = useState(false)
   const description = hidden ? `${t('defaultHint')} ${t('hiddenHint')}` : t('defaultHint')
   const control = (
-    <SegmentedControl<Mode> id={id} className="dsh-slt-views" label={t('listDefaultView')} value={view}
+    <SegmentedControl<Mode> id={id} className="dsh-slt-views" label={t('listDefaultView')}
+      value={field.committed} disabled={field.disabled}
       options={[
         { value: 'all', label: t('all'), title: t('show') },
         { value: 'collapsed', label: t('collapsed'), title: t('hide') },
         { value: 'attention', label: t('modeAttention'), title: t('attention') },
       ]}
-      onChange={next => setFailed(!preferences.saveDefaultView(next))}
+      onChange={next => { void field.commit(next) }}
     />
   )
   return <KnobRow data-dsh-default-view="" icon={<IconPanelLeftOutlineMedium size={16} />} wrap="wide"
     title={t('defaultView')} description={description} control={control}
-    feedback={failed ? { id: `${id}-error`, text: t('saveFailed'), tone: 'alert' } : undefined} />
+    aria-busy={field.busy || undefined} feedback={field.rowFeedback(t, `${id}-status`)} />
 }
 
 export function PluginDetailSettings({ view, preferences, t }: SettingsProps & { view: 'summary' | 'page' }) {
@@ -67,7 +75,6 @@ export function PluginDetailSettings({ view, preferences, t }: SettingsProps & {
     <KnobsPanel
       scope={PACKAGE_NAME}
       heading={t('settingsSection')}
-      note={t('localOnly')}
       styles={VIEW_STYLE}
       data-dsh-session-list-toggle-settings=""
     >
@@ -77,7 +84,7 @@ export function PluginDetailSettings({ view, preferences, t }: SettingsProps & {
         icon={<IconEyeOffOutlineMedium size={16} />}
         title={label}
         onTitleClick={() => { preferences.setHidden(!enabled) }}
-        description={t('hideListHint')}
+        description={`${t('hideListHint')} ${t('localOnly')}`}
         control={<Switch checked={enabled} onChange={next => { preferences.setHidden(next) }} label={label} />}
       />
     </KnobsPanel>

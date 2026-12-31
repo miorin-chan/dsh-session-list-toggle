@@ -23,7 +23,7 @@ import { connectDrafts } from '@miorin/dsh-session-list/drafts'
 import { WORKSPACE_VIEW_KEY, createOrdinaryListSource, type LocalRowScope } from '@miorin/dsh-session-list/scope'
 import { listHeadingCount, ordinarySessions, sessionVisibility, workspaceVisibility } from './attention.js'
 import { connectArchiveFilter } from './archive-filter.js'
-import { DEFAULT_VIEW_STORAGE_KEY, HIDE_LIST_STORAGE_KEY, createListPreferences, type Mode } from './preferences.js'
+import { HIDE_LIST_STORAGE_KEY, createListPreferences, type Mode } from './preferences.js'
 import { IdleControls } from './idle-control.js'
 import { updateIdlePages } from './idle-page.js'
 import type { IdlePages } from './idle-page.js'
@@ -34,7 +34,7 @@ import { PACKAGE_NAME, PluginDetailSettings } from './settings.js'
 const NS = 'dsh-session-list-toggle'
 const LABELS = withKnobsLabels({
   en: { modeAll: 'All sessions', modeCollapsed: 'List collapsed', modeAttention: 'Needs attention',
-    hide: 'Collapse session list', attention: 'Show the current session, pinned sessions, and sessions needing attention', show: 'Show full session list', empty: 'No pinned sessions or sessions needing attention', loading: 'Loading sessions…',
+    hide: 'Collapse session list', attention: 'Show the current session, pinned sessions, and sessions needing attention', show: 'Show full session list', empty: 'No pinned sessions or sessions needing attention', loadingSessions: 'Loading sessions…',
     expandIdle: 'Show more idle conversations', collapseIdle: 'Show fewer idle conversations',
     totalCount: 'Total sessions: {count}', retainedCount: 'Sessions kept in view: {count}',
     followUpCount: 'Sessions with activity or drafts: {count}', archiveCount: 'Archived sessions: {count}',
@@ -44,7 +44,7 @@ const LABELS = withKnobsLabels({
     hiddenHint: 'The session list stays hidden until you turn off “Hide session list”.',
     hideListHint: 'Hide the workspace and session list in the expanded sidebar. Watched sessions, collapsed-rail actions, and sidebar search remain available.' },
   zh: { modeAll: '全部会话', modeCollapsed: '列表已收起', modeAttention: '需关注',
-    hide: '收起会话列表', attention: '显示当前、置顶和需关注的会话', show: '显示全部会话', empty: '没有置顶或需关注的会话', loading: '正在加载会话…',
+    hide: '收起会话列表', attention: '显示当前、置顶和需关注的会话', show: '显示全部会话', empty: '没有置顶或需关注的会话', loadingSessions: '正在加载会话…',
     expandIdle: '显示更多空闲会话', collapseIdle: '收起空闲会话',
     totalCount: '共 {count} 条会话', retainedCount: '保留 {count} 条会话',
     followUpCount: '{count} 条会话有活动或草稿', archiveCount: '{count} 条已归档会话',
@@ -54,7 +54,7 @@ const LABELS = withKnobsLabels({
     hiddenHint: '关闭「隐藏会话列表」后才能看到列表。',
     hideListHint: '隐藏左侧栏的「工作区」或「会话」标题和列表。常驻会话、收起态图标与快捷键搜索仍可使用。' },
   ja: { modeAll: 'すべてのセッション', modeCollapsed: '一覧は折りたたまれています', modeAttention: '要確認',
-    hide: 'セッション一覧を折りたたむ', attention: '現在のセッション、ピン留め済み、要確認のセッションを表示', show: 'すべてのセッションを表示', empty: 'ピン留め済みや要確認のセッションはありません', loading: '読み込み中…',
+    hide: 'セッション一覧を折りたたむ', attention: '現在のセッション、ピン留め済み、要確認のセッションを表示', show: 'すべてのセッションを表示', empty: 'ピン留め済みや要確認のセッションはありません', loadingSessions: '読み込み中…',
     expandIdle: '待機中の会話をさらに表示', collapseIdle: '待機中の会話を非表示',
     totalCount: '全セッション：{count}件', retainedCount: '絞り込み対象：{count}件',
     followUpCount: '活動または下書きのあるセッション：{count}件', archiveCount: 'アーカイブ済み：{count}件',
@@ -64,7 +64,7 @@ const LABELS = withKnobsLabels({
     hiddenHint: '一覧を見るには「セッション一覧を非表示」をオフにしてください。',
     hideListHint: '展開したサイドバーのワークスペースとセッション一覧を非表示にします。常駐セッション、折りたたみ時のアイコン、検索ショートカットは引き続き利用できます。' },
   de: { modeAll: 'Alle Sitzungen', modeCollapsed: 'Liste eingeklappt', modeAttention: 'Handlungsbedarf',
-    hide: 'Sitzungsliste einklappen', attention: 'Die aktuelle Sitzung, angeheftete Sitzungen und Sitzungen mit Handlungsbedarf anzeigen', show: 'Alle Sitzungen anzeigen', empty: 'Keine angehefteten Sitzungen oder Sitzungen mit Handlungsbedarf', loading: 'Sitzungen werden geladen…',
+    hide: 'Sitzungsliste einklappen', attention: 'Die aktuelle Sitzung, angeheftete Sitzungen und Sitzungen mit Handlungsbedarf anzeigen', show: 'Alle Sitzungen anzeigen', empty: 'Keine angehefteten Sitzungen oder Sitzungen mit Handlungsbedarf', loadingSessions: 'Sitzungen werden geladen…',
     expandIdle: 'Weitere inaktive Unterhaltungen anzeigen', collapseIdle: 'Inaktive Unterhaltungen ausblenden',
     totalCount: 'Sitzungen insgesamt: {count}', retainedCount: 'Sitzungen in der Auswahl: {count}',
     followUpCount: 'Sitzungen mit Aktivität oder Entwürfen: {count}', archiveCount: 'Archivierte Sitzungen: {count}',
@@ -74,7 +74,7 @@ const LABELS = withKnobsLabels({
     hiddenHint: 'Die Liste bleibt ausgeblendet, bis Sie „Sitzungsliste ausblenden“ deaktivieren.',
     hideListHint: 'Blendet die Arbeitsbereichs- und Sitzungsliste in der ausgeklappten Seitenleiste aus. Überwachte Sitzungen, Symbole der eingeklappten Leiste und die Suche bleiben verfügbar.' },
   es: { modeAll: 'Todas las sesiones', modeCollapsed: 'Lista contraída', modeAttention: 'Requieren atención',
-    hide: 'Contraer la lista de sesiones', attention: 'Mostrar la sesión actual, las fijadas y las que requieren atención', show: 'Mostrar todas las sesiones', empty: 'No hay sesiones fijadas ni sesiones que requieran atención', loading: 'Cargando sesiones…',
+    hide: 'Contraer la lista de sesiones', attention: 'Mostrar la sesión actual, las fijadas y las que requieren atención', show: 'Mostrar todas las sesiones', empty: 'No hay sesiones fijadas ni sesiones que requieran atención', loadingSessions: 'Cargando sesiones…',
     expandIdle: 'Mostrar más conversaciones inactivas', collapseIdle: 'Ocultar conversaciones inactivas',
     totalCount: 'Total de sesiones: {count}', retainedCount: 'Sesiones en la selección: {count}',
     followUpCount: 'Sesiones con actividad o borradores: {count}', archiveCount: 'Sesiones archivadas: {count}',
@@ -84,7 +84,7 @@ const LABELS = withKnobsLabels({
     hiddenHint: 'Para ver la lista, desactive «Ocultar lista de sesiones».',
     hideListHint: 'Oculta la lista de espacios de trabajo y sesiones en la barra lateral expandida. Las sesiones vigiladas, los iconos de la barra contraída y la búsqueda siguen disponibles.' },
   fr: { modeAll: 'Toutes les sessions', modeCollapsed: 'Liste repliée', modeAttention: 'À suivre',
-    hide: 'Replier la liste des sessions', attention: 'Afficher la session en cours, les sessions épinglées et celles à suivre', show: 'Afficher toutes les sessions', empty: 'Aucune session épinglée ou à suivre', loading: 'Chargement des sessions…',
+    hide: 'Replier la liste des sessions', attention: 'Afficher la session en cours, les sessions épinglées et celles à suivre', show: 'Afficher toutes les sessions', empty: 'Aucune session épinglée ou à suivre', loadingSessions: 'Chargement des sessions…',
     expandIdle: 'Afficher plus de conversations inactives', collapseIdle: 'Masquer les conversations inactives',
     totalCount: 'Total des sessions : {count}', retainedCount: 'Sessions dans la sélection : {count}',
     followUpCount: 'Sessions avec une activité ou un brouillon : {count}', archiveCount: 'Sessions archivées : {count}',
@@ -94,7 +94,7 @@ const LABELS = withKnobsLabels({
     hiddenHint: 'Pour voir la liste, désactivez « Masquer la liste des sessions ».',
     hideListHint: 'Masque la liste des espaces de travail et des sessions dans la barre latérale déployée. Les sessions suivies, les icônes de la barre repliée et la recherche restent disponibles.' },
   pt: { modeAll: 'Todas as sessões', modeCollapsed: 'Lista recolhida', modeAttention: 'Exigem atenção',
-    hide: 'Recolher a lista de sessões', attention: 'Mostrar a sessão atual, as sessões fixadas e as que exigem atenção', show: 'Mostrar todas as sessões', empty: 'Não há sessões fixadas nem sessões que exijam atenção', loading: 'Carregando sessões…',
+    hide: 'Recolher a lista de sessões', attention: 'Mostrar a sessão atual, as sessões fixadas e as que exigem atenção', show: 'Mostrar todas as sessões', empty: 'Não há sessões fixadas nem sessões que exijam atenção', loadingSessions: 'Carregando sessões…',
     expandIdle: 'Mostrar mais conversas inativas', collapseIdle: 'Ocultar conversas inativas',
     totalCount: 'Total de sessões: {count}', retainedCount: 'Sessões na seleção: {count}',
     followUpCount: 'Sessões com atividade ou rascunho: {count}', archiveCount: 'Sessões arquivadas: {count}',
@@ -104,7 +104,7 @@ const LABELS = withKnobsLabels({
     hiddenHint: 'Para ver a lista, desative “Ocultar lista de sessões”.',
     hideListHint: 'Oculta a lista de espaços de trabalho e sessões na barra lateral expandida. As sessões acompanhadas, os ícones da barra recolhida e a pesquisa continuam disponíveis.' },
   ru: { modeAll: 'Все сеансы', modeCollapsed: 'Список свёрнут', modeAttention: 'Требуют внимания',
-    hide: 'Свернуть список сеансов', attention: 'Показать текущий сеанс, закреплённые сеансы и сеансы, требующие внимания', show: 'Показать все сеансы', empty: 'Нет закреплённых сеансов или сеансов, требующих внимания', loading: 'Загрузка сеансов…',
+    hide: 'Свернуть список сеансов', attention: 'Показать текущий сеанс, закреплённые сеансы и сеансы, требующие внимания', show: 'Показать все сеансы', empty: 'Нет закреплённых сеансов или сеансов, требующих внимания', loadingSessions: 'Загрузка сеансов…',
     expandIdle: 'Показать больше неактивных диалогов', collapseIdle: 'Скрыть неактивные диалоги',
     totalCount: 'Всего сеансов: {count}', retainedCount: 'Сеансов в выборке: {count}',
     followUpCount: 'Сеансов с активностью или черновиками: {count}', archiveCount: 'Архивных сеансов: {count}',
@@ -292,8 +292,8 @@ function AttentionFilter({ list, workspace, visibility, t, archivedOnly, localRo
       onChange={(key, selection) => setShown(previous => updateIdlePages(previous, key, selection))}
       moreLabel={t('expandIdle')}
       collapseLabel={t('collapseIdle')}
-      loadingLabel={t('loading')}
-      emptyLabel={t(list.phase === 'pending' ? 'loading' : 'empty')}
+      loadingLabel={t('loadingSessions')}
+      emptyLabel={t(list.phase === 'pending' ? 'loadingSessions' : 'empty')}
       showAllLabel={t('show')}
       onShowAll={onShowAll}
     />
@@ -338,12 +338,12 @@ function ListContent({ mode, onCycle, locale, t, usePanelInfo, useSessions, useS
   </>
 }
 
-export const inject = ['slots', 'locale'] satisfies (keyof Context)[]
+export const inject = ['slots', 'locale', 'configForms'] satisfies (keyof Context)[]
 type PluginContext = Pick<Context, (typeof inject)[number] | 'effect' | 'provide' | 'inject'>
 
 export function apply(owner: Context): void {
   const ctx: PluginContext = owner
-  const preferences = createListPreferences(resolveLocalStorage())
+  const preferences = createListPreferences(resolveLocalStorage(), ctx.configForms.get<{ view: Mode }>(NS))
   ctx.effect(() => preferences.dispose)
   provideAtlasPreferences(ctx, PACKAGE_NAME, 'default-view', { view: preferences.view })
   provideAtlasPreferences(ctx, PACKAGE_NAME, 'hide-list', { hidden: preferences.hidden })
@@ -352,7 +352,7 @@ export function apply(owner: Context): void {
   const archiveFilter = connectArchiveFilter(ctx)
   ctx.effect(() => ctx.locale.register(NS, LABELS))
   ctx.effect(() => watchStorageKeys(
-    [HIDE_LIST_STORAGE_KEY, DEFAULT_VIEW_STORAGE_KEY, WORKSPACE_VIEW_KEY],
+    [HIDE_LIST_STORAGE_KEY, WORKSPACE_VIEW_KEY],
     key => {
       preferences.sync(key)
       archiveFilter.onStorage(key)

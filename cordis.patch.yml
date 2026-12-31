@@ -1,5 +1,4 @@
-# Activates the bundle. The Host half is inert; the Client half ships through
-# package.json `dsh.client` and carries Session list toggle.
+# Register the profile default view and activate the sidebar toggle.
 - insert:
     - id: dsh-session-list-toggle
       name: '@miorin/dsh-session-list-toggle'

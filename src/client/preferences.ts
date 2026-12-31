@@ -1,3 +1,5 @@
+import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
+import { createProfilePreferences } from '@miorin/dsh-client-preferences/profile'
 import {
   createAtlasStoredPreference,
   notifyPreferenceListeners,
@@ -14,78 +16,71 @@ export type Mode = ListView
 
 export type StorageLike = PreferenceStorageLike
 
-export function createListPreferences(storage: StorageLike | undefined) {
-  const persistentStorage = storage ?? null
+export function createListPreferences(storage: StorageLike | undefined, form: ConfigForm<{ view: Mode }>) {
   const listeners = new Set<() => void>()
-  let current: Mode = 'all'
-
-  const emitUi = () => {
-    const nextHidden = hidden.getSnapshot()
-    const nextDefaultView = view.getSnapshot()
-    if (nextHidden === lastHidden && nextDefaultView === lastDefaultView && current === lastCurrent) return
-    lastHidden = nextHidden
-    lastDefaultView = nextDefaultView
-    lastCurrent = current
-    notifyPreferenceListeners(listeners)
-  }
-
-  const view = createAtlasStoredPreference<Mode>({
-    key: DEFAULT_VIEW_STORAGE_KEY,
-    defaultValue: 'all',
-    validate: isListView,
-    label: 'view',
-    storage: persistentStorage,
-    onWriteFailure: 'keep',
-    onAtlasCommit: after => {
-      const previous = current
-      current = after.value
-      // When defaultView stays unchanged, publish() will not fire uiListeners; notify here once.
-      if (current !== previous && view.getSnapshot() === after.value) emitUi()
+  const profile = createProfilePreferences<{ view: ListView }>(form, {
+    view: {
+      defaultValue: 'all',
+      validate: isListView,
+      readLegacy() {
+        const value = storage?.getItem(DEFAULT_VIEW_STORAGE_KEY)
+        return isListView(value) ? value : undefined
+      },
+      clearLegacy(value) {
+        if (storage?.getItem(DEFAULT_VIEW_STORAGE_KEY) === value) storage.removeItem?.(DEFAULT_VIEW_STORAGE_KEY)
+      },
     },
   })
+  let awaitingDefault = !profile.isReady()
+  let disposed = false
   const hidden = createAtlasStoredPreference<boolean>({
     key: HIDE_LIST_STORAGE_KEY,
     defaultValue: false,
     validate: (value): value is boolean => typeof value === 'boolean',
     label: 'hide-list',
     // Hiding a visible list still works for this page if storage is blocked.
-    storage: persistentStorage,
+    storage: storage ?? null,
     onWriteFailure: 'temporary',
   })
 
-  current = view.getSnapshot()
-  let lastHidden = hidden.getSnapshot()
-  let lastDefaultView = view.getSnapshot()
-  let lastCurrent = current
-
-  view.subscribe(emitUi)
-  hidden.subscribe(emitUi)
+  let current = profile.getSnapshot().view
+  function select(view: Mode) {
+    awaitingDefault = false
+    if (current === view) return
+    current = view
+    notifyPreferenceListeners(listeners)
+  }
+  profile.subscribe(() => {
+    if (awaitingDefault && profile.isReady()) select(profile.getSnapshot().view)
+  })
+  hidden.subscribe(() => notifyPreferenceListeners(listeners))
 
   return {
+    form,
+    profile,
     isHidden: hidden.getSnapshot,
-    defaultView: view.getSnapshot,
     currentView: () => current,
-    cycle() {
-      current = NEXT_LIST_VIEW[current]
-      emitUi()
-    },
+    cycle() { select(NEXT_LIST_VIEW[current]) },
     nextView: () => NEXT_LIST_VIEW[current],
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
     setHidden: hidden.set,
-    saveDefaultView: view.set,
-    view: view.accessor,
+    view: {
+      applied(value: unknown) {
+        if (!isListView(value)) throw new TypeError('Invalid list view')
+        if (!disposed) select(value)
+      },
+    },
     hidden: hidden.accessor,
     dispose() {
-      view.dispose()
+      disposed = true
+      profile.dispose()
       hidden.dispose()
+      listeners.clear()
     },
-    sync(key: string | null) {
-      view.sync(key)
-      hidden.sync(key)
-    },
+    sync: hidden.sync,
   }
 }
 
