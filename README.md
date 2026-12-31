@@ -6,10 +6,9 @@ Click the **Workspaces** or **Sessions** heading (or its arrow) in the left side
 through **All → Collapsed → Needs attention**.
 
 Choose **Default view** on the plugin page.
-The choice is saved on this device and applies when you next open or reload the page.
+Your DSH profile saves the default for the next time you open or reload the page.
 It starts at **All**. Clicking the heading changes only the current page.
-When you apply a default through a standalone Atlas Profile that supports device preferences,
-this page switches to the saved view immediately.
+Applying a default through Atlas Profile also switches this page immediately.
 Other open pages keep their current view.
 
 - **Needs attention** keeps the current session, pinned sessions, sessions with pending approvals, plan reviews,
@@ -30,15 +29,15 @@ Other open pages keep their current view.
 - To show workspace names below titles in the flat list, enable **Session workspace subtitle** separately.
 - **Collapsed** keeps the heading available. **Hide session list** hides both the heading and the list,
   leaving watched sessions, collapsed-rail icons and sidebar search available.
+  This switch is local to this browser or desktop app.
   Turn it off on the plugin page or in Atlas Profile to bring the heading back.
 
 Select the built directory in **Plugins → Add plugin** and enable **Three sidebar list modes**.
 Remove any existing `@miorin/dsh-workspace-list-toggle` first.
 Use one installation per profile.
 
-To build from source, run `pnpm --dir ../../packages/dsh-session-list install --frozen-lockfile`
-and then `pnpm install --frozen-lockfile` here.
-The plugin bundles its list helpers.
+To build from this workspace, run `pnpm --dir ../../packages/dsh-client-preferences install --frozen-lockfile`
+and then `pnpm install --frozen-lockfile` from the plugin directory.
 
 ## Screenshots
 
