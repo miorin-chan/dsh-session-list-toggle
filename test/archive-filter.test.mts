@@ -89,14 +89,14 @@ test('the optional provider can appear and disappear while a fallback is mounted
   const stop = source.subscribe(() => {})
   assert.equal(timers.size, 1)
   const invalid = root.plugin(ctx => { ctx.provide(service, { getSnapshot: () => 'only' }) })
-  await invalid.await()
+  await invalid
   assert.equal(timers.size, 1)
   assert.equal(source.getSnapshot(), 'default')
   await invalid.dispose()
   for (let i = 0; i < 2; i++) {
     value = 'only'
     const badge = root.plugin(ctx => { ctx.provide(service, provider) })
-    await badge.await()
+    await badge
     assert.equal(source.getSnapshot(), 'only')
     assert.equal(timers.size, 0)
     assert.equal(notifications.size, 1)
@@ -129,7 +129,7 @@ test('a provider loaded first stays idle without a subscriber and list unload st
   })
   let source: ReturnType<typeof connectArchiveFilter>
   const list = root.plugin(ctx => { source = connectArchiveFilter(ctx) })
-  await list.await()
+  await list
   assert.equal(listeners.size, 0)
   const off = source.subscribe(() => {})
   assert.equal(listeners.size, 1)
